@@ -10,6 +10,8 @@ import { RegistryModule } from './modules/registry/registry.module';
 import { ObservabilityModule } from './modules/observability/observability.module';
 import { PublicModule } from './modules/public/public.module';
 import { DiscoveryModule } from './modules/discovery/discovery.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
+import { LedgerModule } from './modules/ledger/ledger.module';
 
 @Module({
   imports: [
@@ -22,7 +24,9 @@ import { DiscoveryModule } from './modules/discovery/discovery.module';
     RegistryModule,
     ObservabilityModule,
     PublicModule,
-    DiscoveryModule
+    DiscoveryModule,
+    NotificationsModule,
+    LedgerModule
   ],
   providers: [
     {

@@ -19,7 +19,8 @@ import {
   List,
   ShieldAlert,
   Server,
-  Globe
+  Globe,
+  Wallet
 } from 'lucide-react';
 import {
   PRODUCT_CATEGORY_LABELS,
@@ -266,6 +267,13 @@ export default function AdminDashboardPage() {
               <Lock className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Privacidade</span>
             </button>
+            <Link
+              href="/admin/finance"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-zinc-300 hover:bg-white/10"
+            >
+              <Wallet className="h-3.5 w-3.5 text-emerald-400" />
+              <span>Financeiro</span>
+            </Link>
             <Link
               href="/admin/infra"
               className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-zinc-300 hover:bg-white/10"

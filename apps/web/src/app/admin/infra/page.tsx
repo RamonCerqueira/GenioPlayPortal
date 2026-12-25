@@ -16,17 +16,20 @@ export default function InfraPage() {
   const router = useRouter();
   const [telemetry, setTelemetry] = useState<VpsTelemetryDto | null>(null);
   const [settings, setSettings] = useState<DiscoverySettings | null>(null);
+  const [notifStatus, setNotifStatus] = useState<{ evolution: { configured: boolean }; telegram: { configured: boolean } } | null>(null);
   const [scanning, setScanning] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
   async function load() {
     try {
-      const [t, s] = await Promise.all([
+      const [t, s, n] = await Promise.all([
         apiFetch<VpsTelemetryDto>('/discovery/telemetry'),
-        apiFetch<DiscoverySettings>('/discovery/settings')
+        apiFetch<DiscoverySettings>('/discovery/settings'),
+        apiFetch<{ evolution: { configured: boolean }; telegram: { configured: boolean } }>('/notifications/status')
       ]);
       setTelemetry(t);
       setSettings(s);
+      setNotifStatus(n);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) router.replace('/login');
     }
@@ -131,6 +134,43 @@ export default function InfraPage() {
             >
               {settings.autoPublishDiscovered ? 'ON · Auto-publicar' : 'OFF · Aprovação manual'}
             </button>
+          </section>
+        )}
+
+        {/* Alertas: Evolution API + Telegram Bot */}
+        {notifStatus && (
+          <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-white/10 bg-panel p-4">
+            <div className="space-y-1">
+              <h2 className="text-sm font-semibold text-white">Canais de Alerta (Evolution API & Telegram Bot)</h2>
+              <div className="flex flex-wrap gap-3 text-xs">
+                <span className={notifStatus.evolution.configured ? 'text-emerald-400' : 'text-zinc-500'}>
+                  WhatsApp (Evolution): {notifStatus.evolution.configured ? 'Configurado' : 'Pendente (.env)'}
+                </span>
+                <span className={notifStatus.telegram.configured ? 'text-emerald-400' : 'text-zinc-500'}>
+                  Telegram Bot: {notifStatus.telegram.configured ? 'Configurado' : 'Pendente (.env)'}
+                </span>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={async () => {
+                  const res = await apiFetch<{ results: Array<{ channel: string; sent: boolean; reason?: string }> }>('/notifications/test', { method: 'POST' });
+                  setMsg(res.results.map((r) => `${r.channel}: ${r.sent ? 'enviado' : r.reason}`).join(' | '));
+                }}
+                className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-zinc-200 hover:bg-white/10"
+              >
+                Testar Alertas
+              </button>
+              <button
+                onClick={async () => {
+                  const res = await apiFetch<{ results: Array<{ channel: string; sent: boolean; reason?: string }> }>('/notifications/digest', { method: 'POST' });
+                  setMsg(res.results.map((r) => `${r.channel}: ${r.sent ? 'enviado' : r.reason}`).join(' | '));
+                }}
+                className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500"
+              >
+                Enviar Digest
+              </button>
+            </div>
           </section>
         )}
 
