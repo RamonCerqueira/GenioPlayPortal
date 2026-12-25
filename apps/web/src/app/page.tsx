@@ -2,25 +2,14 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import {
-  ArrowUpRight,
-  Lock,
-  Search,
-  X,
-  Layers,
-  Shield,
-  Cpu,
-  Database,
-  Globe,
-  Activity,
-  ChevronRight
-} from 'lucide-react';
+import { ArrowUpRight, Lock, Search, X } from 'lucide-react';
 import {
   PRODUCT_CATEGORY_LABELS,
   type ProductCategory,
   type PublicProjectDto,
   type PublicShowcaseDto
 } from '@genioplay/shared-types';
+import { ThemeToggleButton, usePortalTheme } from '@/components/ThemeToggle';
 
 type ShowcaseFilter = 'ALL' | 'FEATURED' | ProductCategory;
 
@@ -32,80 +21,29 @@ const FILTERS: Array<{ key: ShowcaseFilter; label: string }> = [
   { key: 'EDUCACAO_GOV', label: 'Educação & Gov' }
 ];
 
-const ACCENTS: Record<ProductCategory, { glow: string; bar: string; chip: string; dot: string }> = {
-  SAAS_APPS: {
-    glow: 'from-indigo-500/25 via-violet-500/10 to-transparent',
-    bar: 'bg-indigo-500/80',
-    chip: 'border-indigo-500/25 bg-indigo-500/10 text-indigo-200',
-    dot: 'bg-indigo-400'
-  },
-  GASTRONOMIA_SOCIAL: {
-    glow: 'from-amber-500/25 via-orange-500/10 to-transparent',
-    bar: 'bg-amber-500/80',
-    chip: 'border-amber-500/25 bg-amber-500/10 text-amber-200',
-    dot: 'bg-amber-400'
-  },
-  EDUCACAO_GOV: {
-    glow: 'from-emerald-500/25 via-teal-500/10 to-transparent',
-    bar: 'bg-emerald-500/80',
-    chip: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-200',
-    dot: 'bg-emerald-400'
-  },
-  INFRA_AUTOMACAO: {
-    glow: 'from-sky-500/25 via-cyan-500/10 to-transparent',
-    bar: 'bg-sky-500/80',
-    chip: 'border-sky-500/25 bg-sky-500/10 text-sky-200',
-    dot: 'bg-sky-400'
-  }
+const CURATED_COPY: Record<string, string> = {
+  genioplay: 'Hub central de aprendizado, cursos e gestão administrativa do ecossistema GenioPlay.',
+  barberpro: 'Agenda, controle de clientes, comissões e automação via WhatsApp para barbearias.',
+  pretobar: 'Aplicativo de experiências, cardápio digital e painel de gestão do Grupo Preto Bar.',
+  pirambeira: 'Plataforma social de eventos, promoções, cupons e gestão de público do Pirambeira.',
+  meifacil: 'Organização financeira, obrigações e painel simplificado para microempreendedores.',
+  trampos: 'Marketplace para conexão entre clientes, prestadores e missões com gestão completa.',
+  techfix: 'Buscador e plataforma de conexão com técnicos especializados e gestão de chamados.',
+  deliveryguardian: 'Roteirização, acompanhamento de frotas e operação logística de entregas.',
+  rag: 'Ambiente operacional de conhecimento e workflows assistidos por IA.',
+  richards: 'Área de membros, trilhas de conteúdo e gestão financeira de alunos.',
+  kandidatu: 'Sistema web e API de recrutamento e gestão de candidaturas.',
+  mgbp: 'Portal institucional com gestão de membros, secretaria e diretoria.',
+  celebrate: 'Experiência digital para gestão de convidados, RSVPs e eventos.',
+  matchanimal: 'Aplicativo social em tempo real com conexão instantânea via Socket.IO.',
+  proximous: 'Plataforma de gestão e relacionamento de proximidade.',
+  vitrine: 'Catálogo digital e vitrine de produtos com API dedicada.',
+  escolatakir: 'Gestão escolar multi-tenant com controle acadêmico, turmas e documentos.',
+  validacaocertificado: 'Portal público para consulta e autenticação de certificados emitidos.'
 };
 
-function BrowserPreview({ project }: { project: PublicProjectDto }) {
-  const accent = ACCENTS[project.category];
-  const host = project.url.replace(/^https?:\/\//, '').replace(/\/$/, '');
-  return (
-    <div className="relative overflow-hidden rounded-xl border border-white/10 bg-[#0c0c10] shadow-inner">
-      <div className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${accent.glow}`} />
-      {/* Window bar */}
-      <div className="relative flex items-center justify-between border-b border-white/10 bg-black/40 px-3 py-2">
-        <div className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-zinc-600/80" />
-          <span className="h-2 w-2 rounded-full bg-zinc-600/80" />
-          <span className="h-2 w-2 rounded-full bg-zinc-600/80" />
-        </div>
-        <div className="mx-3 flex max-w-[210px] flex-1 items-center justify-center truncate rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[10px] text-zinc-400">
-          {host}
-        </div>
-        <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.85)]" />
-      </div>
-      {/* Abstract UI preview */}
-      <div className="relative grid grid-cols-12 gap-2.5 p-4">
-        <div className="col-span-4 space-y-2">
-          <div className={`h-2 w-12 rounded-full ${accent.bar}`} />
-          <div className="h-1.5 w-full rounded bg-white/10" />
-          <div className="h-1.5 w-4/5 rounded bg-white/10" />
-          <div className="mt-3 h-10 rounded-lg border border-white/10 bg-white/[0.03]" />
-        </div>
-        <div className="col-span-8 space-y-2">
-          <div className="flex items-end gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] p-3 h-[76px]">
-            <div className="h-4 flex-1 rounded-sm bg-white/10" />
-            <div className="h-7 flex-1 rounded-sm bg-white/15" />
-            <div className="h-5 flex-1 rounded-sm bg-white/10" />
-            <div className={`h-11 flex-1 rounded-sm ${accent.bar}`} />
-            <div className="h-9 flex-1 rounded-sm bg-white/20" />
-            <div className={`h-12 flex-1 rounded-sm ${accent.bar} opacity-75`} />
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            <div className="h-4 rounded bg-white/[0.06]" />
-            <div className="h-4 rounded bg-white/[0.06]" />
-            <div className="h-4 rounded bg-white/[0.06]" />
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export default function PublicPortfolioPage() {
+  const { theme, toggleTheme } = usePortalTheme('showcase', 'light');
   const [data, setData] = useState<PublicShowcaseDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<ShowcaseFilter>('ALL');
@@ -121,7 +59,7 @@ export default function PublicPortfolioPage() {
   }, []);
 
   const featured = useMemo(
-    () => (data?.projects ?? []).filter((p) => p.isFeatured).slice(0, 6),
+    () => (data?.projects ?? []).filter((p) => p.isFeatured),
     [data]
   );
 
@@ -132,163 +70,164 @@ export default function PublicPortfolioPage() {
       if (filter === 'FEATURED' && !p.isFeatured) return false;
       if (filter !== 'ALL' && filter !== 'FEATURED' && p.category !== filter) return false;
       if (!q) return true;
-      return [p.name, p.tagline, p.summary, ...p.tags].join(' ').toLowerCase().includes(q);
+      const copy = CURATED_COPY[p.slug] || p.tagline;
+      return [p.name, copy, ...p.tags].join(' ').toLowerCase().includes(q);
     });
   }, [data, filter, search]);
 
   return (
-    <div className="min-h-screen bg-[#060608] text-zinc-100 selection:bg-indigo-500/40">
-      {/* Subtle architectural grid background */}
-      <div className="pointer-events-none fixed inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.028)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.028)_1px,transparent_1px)] bg-[size:48px_48px]" />
-      <div className="pointer-events-none fixed inset-x-0 top-0 h-[520px] bg-[radial-gradient(ellipse_60%_50%_at_50%_-10%,rgba(99,102,241,0.22),transparent)]" />
-
+    <div className="min-h-screen bg-canvas text-ink">
       {/* Header */}
-      <header className="sticky top-0 z-30 border-b border-white/[0.07] bg-[#060608]/80 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3.5">
+      <header className="sticky top-0 z-30 border-b border-line bg-canvas/90 backdrop-blur-md">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-5 sm:px-8">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-indigo-400/30 bg-indigo-500/15 text-indigo-300">
-              <Layers className="h-4 w-4" />
-            </div>
-            <span className="text-sm font-semibold tracking-tight text-white">GenioPlay</span>
-            <span className="hidden rounded-full border border-white/10 bg-white/[0.03] px-2 py-0.5 text-[10px] text-zinc-400 sm:inline">
-              Product Studio
-            </span>
+            <span className="h-2.5 w-2.5 rounded-full bg-emerald-600 dark:bg-emerald-500" />
+            <span className="text-sm font-bold tracking-tight text-ink">GenioPlay</span>
+            <span className="hidden text-xs text-subtle sm:inline">/ Portfólio</span>
           </div>
 
-          <nav className="flex items-center gap-5 text-xs text-zinc-400">
-            <a href="#destaques" className="hidden transition hover:text-white sm:inline">Destaques</a>
-            <a href="#catalogo" className="hidden transition hover:text-white sm:inline">Catálogo</a>
-            <a href="#engenharia" className="hidden transition hover:text-white sm:inline">Engenharia</a>
+          <nav className="flex items-center gap-2.5 sm:gap-4">
+            <a href="#destaques" className="hidden text-xs font-medium text-muted transition hover:text-ink sm:inline">
+              Destaques
+            </a>
+            <a href="#indice" className="hidden text-xs font-medium text-muted transition hover:text-ink sm:inline">
+              Índice
+            </a>
+            <a href="#stack" className="hidden text-xs font-medium text-muted transition hover:text-ink sm:inline">
+              Stack
+            </a>
+            <ThemeToggleButton theme={theme} onToggle={toggleTheme} />
             <Link
               href="/login"
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 font-medium text-zinc-100 transition hover:border-white/30 hover:bg-white/10"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-accent-ink transition hover:opacity-90"
             >
-              <Lock className="h-3 w-3 text-indigo-400" />
-              Área Restrita
+              <Lock className="h-3 w-3" />
+              <span>Admin</span>
             </Link>
           </nav>
         </div>
       </header>
 
-      <main className="relative">
-        {/* Hero */}
-        <section className="mx-auto max-w-6xl px-5 pb-16 pt-20 sm:pt-28">
-          <div className="mx-auto max-w-3xl text-center">
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/[0.07] px-3.5 py-1 text-xs font-medium text-emerald-300">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
-              {data?.stats.activeProjects ?? '18'} sistemas operando em produção
+      <main className="mx-auto max-w-6xl px-5 sm:px-8">
+        {/* Editorial Hero */}
+        <section className="border-b border-line pb-14 pt-16 sm:pb-20 sm:pt-24">
+          <div className="grid gap-10 lg:grid-cols-12 lg:items-end">
+            <div className="lg:col-span-8">
+              <p className="mb-4 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-subtle">
+                Estúdio & Engenharia de Software · Brasil
+              </p>
+              <h1 className="text-4xl font-bold tracking-[-0.035em] text-ink sm:text-6xl sm:leading-[1.04]">
+                Produtos digitais reais, operando todo dia em produção.
+              </h1>
+              <p className="mt-6 max-w-xl text-base leading-relaxed text-muted">
+                Sistemas SaaS, aplicativos de gastronomia, marketplaces e gestão escolar construídos do zero — interface, API, banco de dados e operação em servidor Linux.
+              </p>
             </div>
 
-            <h1 className="text-4xl font-semibold tracking-tight text-white sm:text-6xl sm:leading-[1.08]">
-              Engenharia de produto que{' '}
-              <span className="bg-gradient-to-b from-white via-zinc-200 to-zinc-500 bg-clip-text text-transparent">
-                escala em produção
-              </span>
-            </h1>
-
-            <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-zinc-400">
-              SaaS multi-tenant, marketplaces em tempo real, plataformas educacionais e aplicativos — projetados, construídos e operados de ponta a ponta sob o ecossistema GenioPlay.
-            </p>
-
-            <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
+            <div className="flex flex-col gap-3 sm:flex-row lg:col-span-4 lg:flex-col lg:items-end">
               <a
-                href="#destaques"
-                className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-zinc-200"
+                href="#indice"
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-accent-ink transition hover:opacity-90"
               >
-                Ver plataformas
+                Explorar índice completo
                 <ArrowUpRight className="h-4 w-4" />
               </a>
-              <a
-                href="#engenharia"
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.03] px-6 py-2.5 text-sm font-medium text-zinc-200 transition hover:border-white/25 hover:bg-white/[0.07]"
-              >
-                Stack & Arquitetura
-                <ChevronRight className="h-4 w-4 text-zinc-400" />
-              </a>
+              <span className="font-mono text-[11px] text-subtle">
+                Atualizado ao vivo · {data?.stats.activeProjects ?? '18'} plataformas no ar
+              </span>
             </div>
           </div>
 
-          {/* Metrics Strip */}
-          <div className="mx-auto mt-16 grid max-w-4xl grid-cols-2 divide-y divide-white/[0.07] overflow-hidden rounded-2xl border border-white/10 bg-[#0b0b0f]/80 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-            {[
-              { label: 'Plataformas ativas', value: `${data?.stats.activeProjects ?? '18'}` },
-              { label: 'Produtos em destaque', value: `${data?.stats.featuredProjects ?? '7'}` },
-              { label: 'Verticais atendidos', value: `${data?.stats.categoriesCount ?? '3'}` },
-              { label: 'Tecnologias em prod', value: `${data?.stats.technologiesCount ?? '12'}+` }
-            ].map((m) => (
-              <div key={m.label} className="px-6 py-5 text-center">
-                <div className="text-2xl font-semibold tracking-tight text-white">{m.value}</div>
-                <div className="mt-1 text-xs text-zinc-500">{m.label}</div>
+          {/* Flat editorial metrics */}
+          <div className="mt-14 grid grid-cols-2 gap-y-6 border-t border-line pt-8 sm:grid-cols-4 sm:gap-x-8">
+            <div>
+              <div className="font-mono text-3xl font-semibold tracking-tight text-ink tabular-nums">
+                {data?.stats.activeProjects ?? '18'}
               </div>
-            ))}
+              <div className="mt-1 text-xs text-muted">Sistemas ativos</div>
+            </div>
+            <div>
+              <div className="font-mono text-3xl font-semibold tracking-tight text-ink tabular-nums">
+                {data?.stats.featuredProjects ?? '7'}
+              </div>
+              <div className="mt-1 text-xs text-muted">Principais cases</div>
+            </div>
+            <div>
+              <div className="font-mono text-3xl font-semibold tracking-tight text-ink tabular-nums">
+                {data?.stats.categoriesCount ?? '3'}
+              </div>
+              <div className="mt-1 text-xs text-muted">Verticais de mercado</div>
+            </div>
+            <div>
+              <div className="font-mono text-3xl font-semibold tracking-tight text-ink tabular-nums">
+                {data?.stats.technologiesCount ?? '12'}+
+              </div>
+              <div className="mt-1 text-xs text-muted">Tecnologias em uso</div>
+            </div>
           </div>
         </section>
 
-        {/* Featured Bento Grid */}
+        {/* Featured Editorial Cards */}
         {!loading && featured.length > 0 && (
-          <section id="destaques" className="mx-auto max-w-6xl px-5 py-14">
-            <div className="mb-8 flex items-end justify-between gap-4">
+          <section id="destaques" className="border-b border-line py-16">
+            <div className="mb-10 flex items-end justify-between">
               <div>
-                <p className="text-xs font-medium uppercase tracking-widest text-indigo-400">
-                  Casos em destaque
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-subtle">
+                  Seleção
                 </p>
-                <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-                  Principais produtos no ar
+                <h2 className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+                  Cases em destaque
                 </h2>
               </div>
-              <a href="#catalogo" className="hidden text-xs font-medium text-zinc-400 hover:text-white sm:inline-flex sm:items-center sm:gap-1">
-                Ver catálogo completo <ChevronRight className="h-3.5 w-3.5" />
-              </a>
             </div>
 
-            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-px overflow-hidden rounded-2xl border border-line bg-line md:grid-cols-2">
               {featured.map((p, idx) => {
-                const accent = ACCENTS[p.category];
-                const isHeroCard = idx === 0;
+                const desc = CURATED_COPY[p.slug] || p.tagline;
+                const host = p.url.replace(/^https?:\/\//, '');
                 return (
                   <article
                     key={p.slug}
                     onClick={() => setSelected(p)}
-                    className={`group flex cursor-pointer flex-col justify-between rounded-2xl border border-white/10 bg-[#0b0b0f] p-5 transition duration-200 hover:border-white/25 hover:bg-[#101016] ${
-                      isHeroCard ? 'md:col-span-2' : ''
-                    }`}
+                    className="group flex cursor-pointer flex-col justify-between bg-surface p-7 transition hover:bg-elevated sm:p-8"
                   >
-                    <BrowserPreview project={p} />
-
-                    <div className="mt-5 flex flex-1 flex-col">
+                    <div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-medium ${accent.chip}`}>
-                          <span className={`h-1.5 w-1.5 rounded-full ${accent.dot}`} />
+                        <span className="font-mono text-xs text-subtle">
+                          {String(idx + 1).padStart(2, '0')}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-muted">
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                           {PRODUCT_CATEGORY_LABELS[p.category]}
                         </span>
-                        <a
-                          href={p.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={(e) => e.stopPropagation()}
-                          className="inline-flex items-center gap-1 text-xs font-medium text-zinc-400 transition group-hover:text-white"
-                        >
-                          Acessar <ArrowUpRight className="h-3.5 w-3.5" />
-                        </a>
                       </div>
 
-                      <h3 className="mt-3 text-xl font-semibold tracking-tight text-white">
+                      <h3 className="mt-5 text-2xl font-bold tracking-tight text-ink">
                         {p.name}
                       </h3>
-                      <p className="mt-1.5 text-sm leading-relaxed text-zinc-400">
-                        {p.tagline}
-                      </p>
+                      <p className="mt-2.5 text-sm leading-relaxed text-muted">{desc}</p>
+                    </div>
 
-                      <div className="mt-auto flex flex-wrap gap-1.5 pt-4">
-                        {p.tags.map((tag) => (
+                    <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+                      <div className="flex flex-wrap gap-1.5">
+                        {p.tags.slice(0, 3).map((tag) => (
                           <span
                             key={tag}
-                            className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5 text-[10px] font-medium text-zinc-300"
+                            className="font-mono text-[10px] text-subtle"
                           >
                             {tag}
                           </span>
                         ))}
                       </div>
+                      <a
+                        href={p.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex items-center gap-1 font-mono text-xs font-medium text-ink transition group-hover:underline"
+                      >
+                        {host} <ArrowUpRight className="h-3.5 w-3.5" />
+                      </a>
                     </div>
                   </article>
                 );
@@ -297,25 +236,25 @@ export default function PublicPortfolioPage() {
           </section>
         )}
 
-        {/* Full Catalog */}
-        <section id="catalogo" className="mx-auto max-w-6xl px-5 py-14">
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        {/* Index Table (Unique, High-Craft, Anti-Generic) */}
+        <section id="indice" className="border-b border-line py-16">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-xs font-medium uppercase tracking-widest text-zinc-500">
-                Catálogo vivo
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-subtle">
+                Catálogo Completo
               </p>
-              <h2 className="mt-1 text-2xl font-semibold tracking-tight text-white">
-                Todas as plataformas ativas
+              <h2 className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+                Índice de plataformas
               </h2>
             </div>
 
             <div className="relative w-full max-w-xs">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+              <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-subtle" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Buscar projeto ou stack..."
-                className="w-full rounded-full border border-white/10 bg-[#0b0b0f] py-2 pl-9 pr-4 text-xs text-zinc-100 outline-none transition focus:border-indigo-500"
+                placeholder="Filtrar por nome ou tecnologia..."
+                className="w-full rounded-lg border border-line bg-surface py-2 pl-9 pr-3 text-xs text-ink placeholder-subtle outline-none transition focus:border-ink"
               />
             </div>
           </div>
@@ -325,10 +264,10 @@ export default function PublicPortfolioPage() {
               <button
                 key={f.key}
                 onClick={() => setFilter(f.key)}
-                className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
+                className={`rounded-full border px-3.5 py-1 text-xs font-medium transition ${
                   filter === f.key
-                    ? 'border-white bg-white text-zinc-950'
-                    : 'border-white/10 bg-[#0b0b0f] text-zinc-400 hover:border-white/25 hover:text-zinc-200'
+                    ? 'border-accent bg-accent text-accent-ink'
+                    : 'border-line bg-surface text-muted hover:border-line-strong hover:text-ink'
                 }`}
               >
                 {f.label}
@@ -336,82 +275,74 @@ export default function PublicPortfolioPage() {
             ))}
           </div>
 
-          {loading ? (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {[1, 2, 3, 4, 5, 6].map((i) => (
-                <div key={i} className="h-32 animate-pulse rounded-xl border border-white/5 bg-[#0b0b0f]" />
-              ))}
-            </div>
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {filtered.map((p) => (
-                <div
-                  key={p.slug}
-                  onClick={() => setSelected(p)}
-                  className="group flex cursor-pointer flex-col justify-between rounded-xl border border-white/[0.08] bg-[#0b0b0f] p-4 transition hover:border-white/20 hover:bg-[#101016]"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-sm font-semibold text-white group-hover:text-indigo-300">
-                        {p.name}
-                      </h3>
-                      <span className="h-2 w-2 rounded-full bg-emerald-400" title="Online" />
+          <div className="divide-y divide-line border-y border-line">
+            {loading ? (
+              <div className="py-12 text-center text-sm text-subtle">Carregando índice...</div>
+            ) : filtered.length === 0 ? (
+              <div className="py-12 text-center text-sm text-subtle">Nenhum projeto encontrado.</div>
+            ) : (
+              filtered.map((p) => {
+                const desc = CURATED_COPY[p.slug] || p.tagline;
+                return (
+                  <div
+                    key={p.slug}
+                    onClick={() => setSelected(p)}
+                    className="group grid cursor-pointer gap-2 py-4 transition hover:bg-elevated/60 sm:grid-cols-12 sm:items-center sm:gap-4 sm:px-3"
+                  >
+                    <div className="sm:col-span-3">
+                      <div className="flex items-center gap-2">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                        <span className="text-sm font-semibold text-ink">{p.name}</span>
+                      </div>
                     </div>
-                    <p className="mt-1 line-clamp-2 text-xs text-zinc-400">{p.tagline}</p>
+                    <div className="text-xs text-muted sm:col-span-5">{desc}</div>
+                    <div className="font-mono text-[10px] uppercase tracking-wider text-subtle sm:col-span-2">
+                      {PRODUCT_CATEGORY_LABELS[p.category]}
+                    </div>
+                    <div className="flex sm:col-span-2 sm:justify-end">
+                      <a
+                        href={p.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex items-center gap-1 font-mono text-xs font-medium text-ink opacity-80 transition group-hover:opacity-100 hover:underline"
+                      >
+                        Abrir <ArrowUpRight className="h-3.5 w-3.5" />
+                      </a>
+                    </div>
                   </div>
-                  <div className="mt-4 flex items-center justify-between">
-                    <span className="font-mono text-[10px] text-zinc-500">
-                      {p.url.replace(/^https?:\/\//, '')}
-                    </span>
-                    <ArrowUpRight className="h-3.5 w-3.5 text-zinc-500 transition group-hover:text-white" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+                );
+              })
+            )}
+          </div>
         </section>
 
-        {/* Engineering Stack */}
-        <section id="engenharia" className="border-t border-white/[0.07] bg-[#09090d]">
-          <div className="mx-auto max-w-6xl px-5 py-16">
-            <div className="mb-10 max-w-2xl">
-              <p className="text-xs font-medium uppercase tracking-widest text-indigo-400">
-                Padrão de Engenharia
+        {/* Stack */}
+        <section id="stack" className="py-16">
+          <div className="grid gap-10 md:grid-cols-12">
+            <div className="md:col-span-4">
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-subtle">
+                Engenharia
               </p>
-              <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-                Arquitetura modular, segura e observável
+              <h2 className="mt-1 text-2xl font-bold tracking-tight text-ink">
+                Stack utilizada em produção
               </h2>
+              <p className="mt-3 text-sm leading-relaxed text-muted">
+                Escolha prática de tecnologias maduras, com foco em manutenção simples, segurança e desempenho real.
+              </p>
             </div>
-
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-8 sm:grid-cols-2 md:col-span-8">
               {[
-                {
-                  icon: Globe,
-                  title: 'Interface & Web',
-                  desc: 'Next.js 15 App Router, React 19, TypeScript strict e Design Systems responsivos.'
-                },
-                {
-                  icon: Cpu,
-                  title: 'APIs & Domínio',
-                  desc: 'NestJS modular (DDD), Node.js, Django/Python, Java e comunicação em tempo real.'
-                },
-                {
-                  icon: Database,
-                  title: 'Dados & Integridade',
-                  desc: 'PostgreSQL isolado por produto, Prisma ORM, Redis e contabilidade em partidas dobradas.'
-                },
-                {
-                  icon: Shield,
-                  title: 'Segurança & Cloud',
-                  desc: 'TLS automático, cookies HttpOnly, cofre AES-256-GCM e auditoria imutável hash-chain.'
-                }
-              ].map((card) => (
-                <div key={card.title} className="rounded-2xl border border-white/10 bg-[#0b0b0f] p-5">
-                  <div className="mb-4 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-indigo-300">
-                    <card.icon className="h-4 w-4" />
+                { title: '01 · Interface', items: 'Next.js · React · TypeScript · Tailwind CSS' },
+                { title: '02 · Backend & APIs', items: 'NestJS · Node.js · Django · Python · Java' },
+                { title: '03 · Dados & Realtime', items: 'PostgreSQL · Prisma ORM · Redis · Socket.IO' },
+                { title: '04 · Operação & Cloud', items: 'Linux VPS · Docker · Nginx · SSL · PM2 · systemd' }
+              ].map((s) => (
+                <div key={s.title} className="border-t border-line pt-4">
+                  <div className="font-mono text-[11px] font-medium uppercase tracking-wider text-subtle">
+                    {s.title}
                   </div>
-                  <h3 className="text-sm font-semibold text-white">{card.title}</h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">{card.desc}</p>
+                  <div className="mt-2 text-sm font-medium text-ink">{s.items}</div>
                 </div>
               ))}
             </div>
@@ -419,68 +350,63 @@ export default function PublicPortfolioPage() {
         </section>
       </main>
 
-      <footer className="border-t border-white/[0.07] py-8">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 text-xs text-zinc-500">
-          <span>© {new Date().getFullYear()} GenioPlay · Todos os direitos reservados</span>
-          <span className="inline-flex items-center gap-1.5 text-zinc-400">
-            <Activity className="h-3.5 w-3.5 text-emerald-400" />
-            Monitoramento contínuo ativo
-          </span>
+      <footer className="border-t border-line py-8">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 text-xs text-subtle sm:px-8">
+          <span>© {new Date().getFullYear()} GenioPlay</span>
+          <span className="font-mono">Portfólio vivo · conectado ao monitoramento</span>
         </div>
       </footer>
 
       {/* Case Study Modal */}
       {selected && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
           onClick={() => setSelected(null)}
         >
           <div
-            className="w-full max-w-xl overflow-hidden rounded-2xl border border-white/15 bg-[#0e0e13] shadow-2xl"
+            className="w-full max-w-lg rounded-2xl border border-line bg-surface p-7 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="p-6">
-              <div className="mb-5 flex items-start justify-between gap-3">
-                <div>
-                  <span className="text-[11px] font-medium uppercase tracking-wider text-indigo-300">
-                    {PRODUCT_CATEGORY_LABELS[selected.category]}
-                  </span>
-                  <h3 className="mt-1 text-2xl font-semibold tracking-tight text-white">
-                    {selected.name}
-                  </h3>
-                </div>
-                <button
-                  onClick={() => setSelected(null)}
-                  className="rounded-lg p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white"
-                >
-                  <X className="h-4 w-4" />
-                </button>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="font-mono text-[10px] uppercase tracking-widest text-subtle">
+                  {PRODUCT_CATEGORY_LABELS[selected.category]}
+                </p>
+                <h3 className="mt-1 text-2xl font-bold tracking-tight text-ink">
+                  {selected.name}
+                </h3>
               </div>
-
-              <BrowserPreview project={selected} />
-
-              <p className="mt-5 text-sm leading-relaxed text-zinc-300">{selected.summary}</p>
-
-              <div className="mt-4 flex flex-wrap gap-1.5">
-                {selected.tags.map((t) => (
-                  <span
-                    key={t}
-                    className="rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs text-zinc-300"
-                  >
-                    {t}
-                  </span>
-                ))}
-              </div>
+              <button
+                onClick={() => setSelected(null)}
+                className="rounded-lg p-1.5 text-muted hover:bg-elevated hover:text-ink"
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
 
-            <div className="flex items-center justify-between border-t border-white/10 bg-black/30 px-6 py-4">
-              <span className="font-mono text-[11px] text-zinc-500">
+            <p className="mt-4 text-sm leading-relaxed text-muted">
+              {CURATED_COPY[selected.slug] || selected.summary}
+            </p>
+
+            <div className="mt-5 flex flex-wrap gap-2">
+              {selected.tags.map((t) => (
+                <span
+                  key={t}
+                  className="rounded-md border border-line bg-elevated px-2.5 py-1 font-mono text-[11px] text-ink"
+                >
+                  {t}
+                </span>
+              ))}
+            </div>
+
+            <div className="mt-7 flex items-center justify-between border-t border-line pt-4">
+              <span className="font-mono text-[11px] text-subtle">
                 {selected.url.replace(/^https?:\/\//, '')}
               </span>
               <div className="flex gap-2">
                 <button
                   onClick={() => setSelected(null)}
-                  className="rounded-full border border-white/10 px-4 py-1.5 text-xs text-zinc-300 hover:bg-white/5"
+                  className="rounded-lg border border-line px-3.5 py-1.5 text-xs font-medium text-muted hover:text-ink"
                 >
                   Fechar
                 </button>
@@ -488,9 +414,9 @@ export default function PublicPortfolioPage() {
                   href={selected.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-zinc-200"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-1.5 text-xs font-semibold text-accent-ink hover:opacity-90"
                 >
-                  Visitar plataforma <ArrowUpRight className="h-3.5 w-3.5" />
+                  Visitar site <ArrowUpRight className="h-3.5 w-3.5" />
                 </a>
               </div>
             </div>

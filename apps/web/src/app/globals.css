@@ -2,15 +2,51 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
+/* Default: Editorial Light (Vitrine / Portfolio) */
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --bg-canvas: #fafaf9;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f4f3ef;
+  --border-line: #e7e5e0;
+  --border-strong: #d4d0c8;
+  --text-ink: #121211;
+  --text-muted: #57534e;
+  --text-subtle: #8c877f;
+  --accent: #121211;
+  --accent-ink: #fafaf9;
+  --brand-dot: #16a34a;
+}
+
+/* Industrial Swiss Graphite (Control Plane / Dark option) */
+[data-theme='dark'] {
   color-scheme: dark;
+  --bg-canvas: #0d0e11;
+  --bg-surface: #13151a;
+  --bg-elevated: #1a1d24;
+  --border-line: #232730;
+  --border-strong: #323846;
+  --text-ink: #f2f3f5;
+  --text-muted: #9aa1ad;
+  --text-subtle: #666d7a;
+  --accent: #f2f3f5;
+  --accent-ink: #0d0e11;
+  --brand-dot: #22c55e;
 }
 
 html,
 body {
-  background-color: #09090b;
-  color: #f4f4f5;
+  background-color: var(--bg-canvas);
+  color: var(--text-ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 .privacy-blur {

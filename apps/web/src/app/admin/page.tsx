@@ -249,6 +249,21 @@ export default function AdminDashboardPage() {
       }
     >
       <div>
+        {/* Real Actionable Alerts Banner */}
+        {overview && (overview.stats.offlineCount > 0 || overview.products.some((p) => (p.restartCount ?? 0) > 100)) && (
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/[0.07] px-4 py-3 text-xs">
+            <div className="text-amber-700 dark:text-amber-200">
+              <strong>Atenção operacional:</strong>{' '}
+              {overview.stats.offlineCount > 0 && `${overview.stats.offlineCount} serviço(s) offline/alerta`}
+              {overview.stats.offlineCount > 0 && overview.products.some((p) => (p.restartCount ?? 0) > 100) && ' · '}
+              {overview.products.filter((p) => (p.restartCount ?? 0) > 100).map((p) => `${p.name} (${p.restartCount} restarts)`).join(', ')}
+            </div>
+            <Link href="/admin/logs" className="font-mono font-semibold text-amber-700 underline dark:text-amber-300">
+              Abrir Logs →
+            </Link>
+          </div>
+        )}
+
         {/* KPIs */}
         <section className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
           <div className="rounded-xl border border-white/10 bg-panel p-4">

@@ -13,10 +13,10 @@ import {
   LogOut,
   Menu,
   X,
-  Layers,
   Command
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
+import { ThemeToggleButton, usePortalTheme } from './ThemeToggle';
 
 interface AdminShellProps {
   title: string;
@@ -61,6 +61,7 @@ export function AdminShell({
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { theme, toggleTheme } = usePortalTheme('admin', 'dark');
 
   async function handleLogout() {
     await apiFetch('/auth/logout', { method: 'POST' }).catch(() => {});
@@ -68,21 +69,21 @@ export function AdminShell({
   }
 
   const sidebarContent = (
-    <div className="flex h-full flex-col bg-[#08080b]">
+    <div className="flex h-full flex-col bg-surface">
       {/* Brand */}
-      <div className="flex h-14 items-center justify-between border-b border-white/[0.06] px-4">
+      <div className="flex h-14 items-center justify-between border-b border-line px-4">
         <Link href="/admin" className="flex items-center gap-2.5">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-indigo-400/30 bg-indigo-500/15 text-indigo-300">
-            <Layers className="h-4 w-4" />
-          </div>
+          <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
           <div className="leading-none">
-            <div className="text-[13px] font-semibold tracking-tight text-white">GenioPlay</div>
-            <div className="mt-0.5 text-[10px] font-medium text-zinc-500">Control Plane</div>
+            <div className="text-[13px] font-bold tracking-tight text-ink">GenioPlay</div>
+            <div className="mt-0.5 font-mono text-[9px] uppercase tracking-wider text-subtle">
+              Control Plane
+            </div>
           </div>
         </Link>
         <button
           onClick={() => setMobileOpen(false)}
-          className="rounded p-1 text-zinc-500 hover:text-white lg:hidden"
+          className="rounded p-1 text-muted hover:text-ink lg:hidden"
         >
           <X className="h-4 w-4" />
         </button>
@@ -93,12 +94,12 @@ export function AdminShell({
         <div className="px-3 pt-3">
           <button
             onClick={onOpenCommand}
-            className="flex w-full items-center justify-between rounded-lg border border-white/[0.07] bg-white/[0.025] px-2.5 py-1.5 text-xs text-zinc-400 transition hover:border-white/15 hover:text-zinc-200"
+            className="flex w-full items-center justify-between rounded-lg border border-line bg-elevated px-2.5 py-1.5 text-xs text-muted transition hover:border-line-strong hover:text-ink"
           >
             <span className="inline-flex items-center gap-1.5">
               <Command className="h-3.5 w-3.5" /> Buscar...
             </span>
-            <kbd className="rounded bg-white/[0.06] px-1 text-[10px] text-zinc-500">Ctrl K</kbd>
+            <kbd className="rounded bg-surface px-1 font-mono text-[10px] text-subtle">Ctrl K</kbd>
           </button>
         </div>
       )}
@@ -107,7 +108,7 @@ export function AdminShell({
       <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
         {NAV_GROUPS.map((group) => (
           <div key={group.label}>
-            <div className="mb-1.5 px-2.5 text-[10px] font-semibold uppercase tracking-widest text-zinc-600">
+            <div className="mb-1.5 px-2.5 font-mono text-[10px] font-medium uppercase tracking-widest text-subtle">
               {group.label}
             </div>
             <div className="space-y-0.5">
@@ -122,11 +123,11 @@ export function AdminShell({
                     onClick={() => setMobileOpen(false)}
                     className={`flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition ${
                       active
-                        ? 'bg-indigo-500/15 text-indigo-200 ring-1 ring-inset ring-indigo-500/25'
-                        : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-100'
+                        ? 'bg-accent text-accent-ink'
+                        : 'text-muted hover:bg-elevated hover:text-ink'
                     }`}
                   >
-                    <item.icon className={`h-4 w-4 ${active ? 'text-indigo-400' : 'text-zinc-500'}`} />
+                    <item.icon className="h-4 w-4" />
                     <span>{item.label}</span>
                   </Link>
                 );
@@ -137,24 +138,24 @@ export function AdminShell({
       </nav>
 
       {/* Bottom */}
-      <div className="space-y-1 border-t border-white/[0.06] p-3">
-        <div className="mb-2 flex items-center justify-between rounded-lg border border-white/[0.06] bg-white/[0.02] px-2.5 py-2">
+      <div className="space-y-1 border-t border-line p-3">
+        <div className="mb-2 flex items-center justify-between rounded-lg border border-line bg-elevated px-2.5 py-2">
           <div className="min-w-0">
-            <div className="truncate font-mono text-[10px] text-emerald-400">153.75.244.238</div>
-            <div className="truncate text-[11px] text-zinc-400">{userLabel || 'Admin Master'}</div>
+            <div className="truncate font-mono text-[10px] text-emerald-500">153.75.244.238</div>
+            <div className="truncate text-[11px] text-muted">{userLabel || 'Admin Master'}</div>
           </div>
-          <span className="h-2 w-2 flex-shrink-0 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.7)]" />
+          <span className="h-2 w-2 flex-shrink-0 rounded-full bg-emerald-500" />
         </div>
         <Link
           href="/"
-          className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-zinc-400 transition hover:bg-white/[0.04] hover:text-white"
+          className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-muted transition hover:bg-elevated hover:text-ink"
         >
-          <Globe className="h-3.5 w-3.5 text-emerald-400" />
+          <Globe className="h-3.5 w-3.5" />
           Vitrine Pública ↗
         </Link>
         <button
           onClick={handleLogout}
-          className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-red-400 transition hover:bg-red-500/10"
+          className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-red-500 transition hover:bg-red-500/10"
         >
           <LogOut className="h-3.5 w-3.5" />
           Encerrar Sessão
@@ -164,36 +165,39 @@ export function AdminShell({
   );
 
   return (
-    <div className="flex min-h-screen bg-[#060608] text-zinc-100">
+    <div className="flex min-h-screen bg-canvas text-ink">
       {/* Desktop Sidebar */}
-      <aside className="hidden w-60 flex-shrink-0 border-r border-white/[0.06] lg:block">
+      <aside className="hidden w-60 flex-shrink-0 border-r border-line lg:block">
         <div className="sticky top-0 h-screen">{sidebarContent}</div>
       </aside>
 
       {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div className="w-64 border-r border-white/10 shadow-2xl">{sidebarContent}</div>
-          <div className="flex-1 bg-black/70 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
+          <div className="w-64 border-r border-line shadow-2xl">{sidebarContent}</div>
+          <div className="flex-1 bg-black/60 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
         </div>
       )}
 
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-white/[0.06] bg-[#060608]/85 px-4 backdrop-blur-xl sm:px-6">
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-line bg-canvas/90 px-4 backdrop-blur-md sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <button
               onClick={() => setMobileOpen(true)}
-              className="rounded-lg border border-white/10 p-1.5 text-zinc-400 hover:text-white lg:hidden"
+              className="rounded-lg border border-line p-1.5 text-muted hover:text-ink lg:hidden"
             >
               <Menu className="h-4 w-4" />
             </button>
             <div className="min-w-0">
-              <h1 className="truncate text-sm font-semibold tracking-tight text-white">{title}</h1>
-              {subtitle && <p className="truncate text-[11px] text-zinc-500">{subtitle}</p>}
+              <h1 className="truncate text-sm font-bold tracking-tight text-ink">{title}</h1>
+              {subtitle && <p className="truncate text-[11px] text-subtle">{subtitle}</p>}
             </div>
           </div>
-          {actions && <div className="flex flex-shrink-0 items-center gap-2">{actions}</div>}
+          <div className="flex flex-shrink-0 items-center gap-2">
+            <ThemeToggleButton theme={theme} onToggle={toggleTheme} compact />
+            {actions}
+          </div>
         </header>
 
         <main className="flex-1 px-4 py-6 sm:px-6">
