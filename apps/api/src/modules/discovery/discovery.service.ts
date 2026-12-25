@@ -468,4 +468,156 @@ export class DiscoveryService {
       return { app: appName, entries: [] };
     }
   }
+
+  private readonly customLogFiles = [
+    { id: 'escolatakir-api', name: 'EscolaTakir API (Java)', path: '/root/EscolaTakir/takir/takir.log', sourceType: 'JAVA' as const },
+    { id: 'escolatakir-gov', name: 'EscolaTakir Gov API', path: '/root/EscolaTakir/CENTRAL/gov-api/gov.log', sourceType: 'JAVA' as const },
+    { id: 'nginx-error', name: 'Nginx error.log', path: '/var/log/nginx/error.log', sourceType: 'NGINX' as const }
+  ];
+
+  private readonly systemdUnits = [
+    'barberpro',
+    'kandidatu',
+    'mgbp',
+    'pirambeira-api',
+    'pirambeira-web'
+  ];
+
+  async getUnifiedLogsSummary() {
+    const sources: Array<{
+      id: string;
+      name: string;
+      sourceType: 'PM2' | 'SYSTEMD' | 'DOCKER' | 'JAVA' | 'NGINX';
+      status: string;
+      restarts: number | null;
+      memoryMb: number | null;
+      criticalMatches: number;
+      lastError: string | null;
+    }> = [];
+
+    // 1. PM2
+    const pm2 = await this.getPm2LogsSummary();
+    for (const app of pm2.apps) {
+      sources.push({
+        id: app.name,
+        name: app.name,
+        sourceType: 'PM2',
+        status: app.status,
+        restarts: app.restarts,
+        memoryMb: app.memoryMb,
+        criticalMatches: app.criticalMatches,
+        lastError: app.lastError
+      });
+    }
+
+    // 2. Custom Java / Nginx files (including EscolaTakir backend!)
+    for (const f of this.customLogFiles) {
+      if (!fs.existsSync(f.path)) continue;
+      const lines = this.readTailLines(f.path, 80);
+      const errs = lines.filter((l) => this.isErrorLine(l) || /\[error\]|No mapping|ExpiredJwt/i.test(l));
+      sources.push({
+        id: f.id,
+        name: f.name,
+        sourceType: f.sourceType,
+        status: 'active',
+        restarts: null,
+        memoryMb: null,
+        criticalMatches: errs.length,
+        lastError: errs.at(-1) || null
+      });
+    }
+
+    // 3. Systemd units
+    if (process.platform === 'linux') {
+      for (const unit of this.systemdUnits) {
+        const active = (await this.runCmd('systemctl', ['is-active', unit], 3000)).trim() || 'unknown';
+        const jOut = await this.runCmd('journalctl', ['-u', unit, '--no-pager', '-n', '60'], 4000);
+        const lines = jOut.split(/\r?\n/).filter((l) => l.trim().length > 0);
+        const errs = lines.filter((l) => this.isErrorLine(l) || /failed-to-find-server-action/i.test(l));
+        sources.push({
+          id: unit,
+          name: unit,
+          sourceType: 'SYSTEMD',
+          status: active,
+          restarts: null,
+          memoryMb: null,
+          criticalMatches: errs.length,
+          lastError: errs.at(-1) || null
+        });
+      }
+
+      // 4. Docker containers
+      const dockerRaw = await this.runCmd('docker', ['ps', '--format', '{{.Names}}|{{.Status}}'], 4000);
+      for (const row of dockerRaw.split('\n').map((s) => s.trim()).filter(Boolean)) {
+        const [name, status] = row.split('|');
+        if (!name) continue;
+        const dOut = await this.runCmd('docker', ['logs', '--tail', '60', name], 4000);
+        const lines = dOut.split(/\r?\n/).filter((l) => l.trim().length > 0);
+        const errs = lines.filter((l) => this.isErrorLine(l) || /WARNING Memory overcommit/i.test(l));
+        sources.push({
+          id: name,
+          name,
+          sourceType: 'DOCKER',
+          status: status || 'running',
+          restarts: null,
+          memoryMb: null,
+          criticalMatches: errs.length,
+          lastError: errs.at(-1) || null
+        });
+      }
+    }
+
+    sources.sort((a, b) => b.criticalMatches - a.criticalMatches || (b.restarts ?? 0) - (a.restarts ?? 0));
+    return { sources, collectedAt: new Date().toISOString() };
+  }
+
+  async readUnifiedLog(
+    sourceType: 'PM2' | 'SYSTEMD' | 'DOCKER' | 'JAVA' | 'NGINX',
+    id: string,
+    stream: 'err' | 'out' | 'both' = 'both',
+    lines = 150
+  ) {
+    const limit = Math.min(Math.max(lines, 20), 300);
+    const classify = (text: string): 'ERROR' | 'WARN' | 'INFO' => {
+      if (this.isErrorLine(text) || /\[error\]|ExpiredJwt|CRITICAL|FATAL/i.test(text)) return 'ERROR';
+      if (/(warn|no mapping|deprecated|timeout|retry|404)/i.test(text)) return 'WARN';
+      return 'INFO';
+    };
+
+    if (sourceType === 'PM2') {
+      return this.getPm2AppLogs(id, stream, limit);
+    }
+
+    if (sourceType === 'JAVA' || sourceType === 'NGINX') {
+      const target = this.customLogFiles.find((f) => f.id === id);
+      if (!target) return { app: id, entries: [] };
+      const raw = this.readTailLines(target.path, limit);
+      return {
+        app: target.name,
+        entries: raw.map((text) => ({ stream: 'err' as const, level: classify(text), text }))
+      };
+    }
+
+    if (sourceType === 'SYSTEMD') {
+      if (!this.systemdUnits.includes(id)) return { app: id, entries: [] };
+      const out = await this.runCmd('journalctl', ['-u', id, '--no-pager', '-n', String(limit)], 5000);
+      const raw = out.split(/\r?\n/).filter((l) => l.trim().length > 0);
+      return {
+        app: id,
+        entries: raw.map((text) => ({ stream: 'out' as const, level: classify(text), text }))
+      };
+    }
+
+    if (sourceType === 'DOCKER') {
+      if (!/^[a-zA-Z0-9_.-]+$/.test(id)) return { app: id, entries: [] };
+      const out = await this.runCmd('docker', ['logs', '--tail', String(limit), id], 5000);
+      const raw = out.split(/\r?\n/).filter((l) => l.trim().length > 0);
+      return {
+        app: id,
+        entries: raw.map((text) => ({ stream: 'out' as const, level: classify(text), text }))
+      };
+    }
+
+    return { app: id, entries: [] };
+  }
 }

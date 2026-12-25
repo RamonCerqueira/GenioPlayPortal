@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, RefreshCw, Radar, Server, Database, Lock, AlertTriangle } from 'lucide-react';
+import { RefreshCw, Radar, Server, Database, Lock, AlertTriangle } from 'lucide-react';
 import type { VpsTelemetryDto } from '@genioplay/shared-types';
 import { apiFetch, ApiError } from '@/lib/api';
+import { AdminShell } from '@/components/AdminShell';
 
 interface DiscoverySettings {
   autoPublishDiscovered: boolean;
@@ -73,41 +73,29 @@ export default function InfraPage() {
   }
 
   return (
-    <div className="min-h-screen bg-obsidian px-5 py-6">
-      <div className="mx-auto max-w-6xl space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Link
-              href="/admin"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-panel text-zinc-300 hover:bg-white/10"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </Link>
-            <div>
-              <h1 className="text-xl font-bold text-white">Infraestrutura VPS & Auto-Discovery</h1>
-              <p className="text-xs text-zinc-400">
-                {telemetry ? `${telemetry.hostname} · Uptime ${telemetry.uptimeText} · Load ${telemetry.loadAvg}` : 'Carregando telemetria...'}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              onClick={load}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-panel px-3 py-2 text-xs text-zinc-200 hover:bg-white/10"
-            >
-              <RefreshCw className="h-3.5 w-3.5" /> Atualizar
-            </button>
-            <button
-              onClick={handleScan}
-              disabled={scanning}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
-            >
-              <Radar className={`h-3.5 w-3.5 ${scanning ? 'animate-spin' : ''}`} />
-              {scanning ? 'Escaneando...' : 'Escanear VPS Agora'}
-            </button>
-          </div>
-        </div>
+    <AdminShell
+      title="Infraestrutura VPS & Auto-Discovery"
+      subtitle={telemetry ? `${telemetry.hostname} · Uptime ${telemetry.uptimeText} · Load ${telemetry.loadAvg}` : 'Carregando telemetria...'}
+      actions={
+        <>
+          <button
+            onClick={load}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs text-zinc-200 hover:bg-white/[0.07]"
+          >
+            <RefreshCw className="h-3.5 w-3.5" /> Atualizar
+          </button>
+          <button
+            onClick={handleScan}
+            disabled={scanning}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
+          >
+            <Radar className={`h-3.5 w-3.5 ${scanning ? 'animate-spin' : ''}`} />
+            {scanning ? 'Escaneando...' : 'Escanear VPS'}
+          </button>
+        </>
+      }
+    >
+      <div className="space-y-6">
 
         {msg && (
           <div className="rounded-lg border border-indigo-500/35 bg-indigo-500/10 px-4 py-2.5 text-xs text-indigo-200">
@@ -306,6 +294,6 @@ export default function InfraPage() {
           </div>
         )}
       </div>
-    </div>
+    </AdminShell>
   );
 }

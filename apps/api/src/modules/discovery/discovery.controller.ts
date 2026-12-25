@@ -62,6 +62,23 @@ export class DiscoveryController {
     return this.discovery.getPm2LogsSummary();
   }
 
+  @Get('logs/unified/summary')
+  @Roles('SUPER_ADMIN', 'OPS_ENGINEER')
+  async unifiedLogsSummary() {
+    return this.discovery.getUnifiedLogsSummary();
+  }
+
+  @Get('logs/unified/read')
+  @Roles('SUPER_ADMIN', 'OPS_ENGINEER')
+  async readUnifiedLog(
+    @Query('sourceType') sourceType: 'PM2' | 'SYSTEMD' | 'DOCKER' | 'JAVA' | 'NGINX',
+    @Query('id') id: string,
+    @Query('stream') stream?: 'err' | 'out' | 'both',
+    @Query('lines') lines?: string
+  ) {
+    return this.discovery.readUnifiedLog(sourceType, id, stream || 'both', lines ? Number(lines) : 150);
+  }
+
   @Get('logs/:app')
   @Roles('SUPER_ADMIN', 'OPS_ENGINEER')
   async appLogs(

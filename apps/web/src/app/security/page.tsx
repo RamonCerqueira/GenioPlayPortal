@@ -3,10 +3,11 @@
 import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, ShieldAlert, KeyRound, ScrollText } from 'lucide-react';
+import { ShieldAlert, KeyRound, ScrollText } from 'lucide-react';
 import type { AuditLogDto, CredentialSource, RiskLevel } from '@genioplay/shared-types';
 import { apiFetch, ApiError } from '@/lib/api';
 import { RiskBadge } from '@/components/Badges';
+import { AdminShell } from '@/components/AdminShell';
 
 interface HygieneItem {
   id: string;
@@ -60,22 +61,11 @@ export default function SecurityPage() {
   }
 
   return (
-    <div className="min-h-screen bg-obsidian px-5 py-6">
-      <div className="mx-auto max-w-6xl space-y-6">
-        <div className="flex items-center gap-3">
-          <Link
-            href="/admin"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-panel text-zinc-300 hover:bg-white/10"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Link>
-          <div>
-            <h1 className="text-xl font-bold text-white">Segurança, Higiene & Auditoria</h1>
-            <p className="text-xs text-zinc-400">
-              Monitoramento de risco de credenciais, troca da senha mestra e logs hash-chain imutáveis
-            </p>
-          </div>
-        </div>
+    <AdminShell
+      title="Segurança, Higiene & Auditoria"
+      subtitle="Risco de credenciais, troca da senha mestra e trilha hash-chain imutável"
+    >
+      <div className="space-y-6">
 
         {/* Higiene */}
         <section className="rounded-xl border border-white/10 bg-panel p-5">
@@ -185,6 +175,6 @@ export default function SecurityPage() {
           )}
         </section>
       </div>
-    </div>
+    </AdminShell>
   );
 }

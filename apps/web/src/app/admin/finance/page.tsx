@@ -1,11 +1,11 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Plus, Trash2, TrendingUp, TrendingDown, Wallet } from 'lucide-react';
+import { Plus, Trash2, TrendingUp, TrendingDown, Wallet } from 'lucide-react';
 import type { PortalOverviewDto, ProductDto } from '@genioplay/shared-types';
 import { apiFetch, ApiError } from '@/lib/api';
+import { AdminShell } from '@/components/AdminShell';
 
 interface SummaryDto {
   month: string;
@@ -125,31 +125,19 @@ export default function FinancePage() {
   }
 
   return (
-    <div className="min-h-screen bg-obsidian px-5 py-6">
-      <div className="mx-auto max-w-6xl space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Link
-              href="/admin"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-panel text-zinc-300 hover:bg-white/10"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </Link>
-            <div>
-              <h1 className="text-xl font-bold text-white">Financeiro Consolidado (Ledger)</h1>
-              <p className="text-xs text-zinc-400">
-                Partidas dobradas · Stripe, Pix próprio e Manual · DRE por produto
-              </p>
-            </div>
-          </div>
-
-          <input
-            type="month"
-            value={month}
-            onChange={(e) => setMonth(e.target.value)}
-            className="rounded-lg border border-white/10 bg-panel px-3 py-1.5 text-xs text-zinc-200 outline-none focus:border-indigo-500"
-          />
-        </div>
+    <AdminShell
+      title="Financeiro Consolidado"
+      subtitle="Ledger em partidas dobradas · Stripe, Pix próprio e Manual · DRE por produto"
+      actions={
+        <input
+          type="month"
+          value={month}
+          onChange={(e) => setMonth(e.target.value)}
+          className="rounded-lg border border-white/10 bg-[#0d0d11] px-3 py-1.5 text-xs text-zinc-200 outline-none focus:border-indigo-500"
+        />
+      }
+    >
+      <div className="space-y-6">
 
         {/* KPIs */}
         <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -346,6 +334,6 @@ export default function FinancePage() {
           {toast}
         </div>
       )}
-    </div>
+    </AdminShell>
   );
 }

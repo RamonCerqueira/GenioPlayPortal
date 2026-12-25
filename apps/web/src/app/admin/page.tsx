@@ -4,25 +4,18 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  ShieldCheck,
   RefreshCw,
-  LogOut,
   Search,
   ExternalLink,
   Copy,
   Eye,
   EyeOff,
   Lock,
-  Command,
   Plus,
   LayoutGrid,
-  List,
-  ShieldAlert,
-  Server,
-  Globe,
-  Wallet,
-  Terminal
+  List
 } from 'lucide-react';
+import { AdminShell } from '@/components/AdminShell';
 import {
   PRODUCT_CATEGORY_LABELS,
   type AuthUserDto,
@@ -162,11 +155,6 @@ export default function AdminDashboardPage() {
     showToast(`${label} copiado!`);
   }
 
-  async function handleLogout() {
-    await apiFetch('/auth/logout', { method: 'POST' }).catch(() => {});
-    router.replace('/login');
-  }
-
   async function handleCreateProduct(e: React.FormEvent) {
     e.preventDefault();
     try {
@@ -224,105 +212,43 @@ export default function AdminDashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-obsidian">
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-obsidian/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-indigo-700 text-white">
-              <ShieldCheck className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="text-sm font-semibold text-white">GenioPlay Control Plane</div>
-              <div className="flex items-center gap-2 text-[11px] text-zinc-400">
-                <span className="rounded bg-indigo-500/15 px-1.5 py-0.5 font-mono text-indigo-300">
-                  {overview?.vpsHost ?? '153.75.244.238'}
-                </span>
-                <span>{user?.name || user?.email}</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-zinc-300 hover:bg-white/10"
-            >
-              <Globe className="h-3.5 w-3.5 text-emerald-400" />
-              <span className="hidden sm:inline">Vitrine</span>
-            </Link>
-            <button
-              onClick={() => setPaletteOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-zinc-300 hover:bg-white/10"
-            >
-              <Command className="h-3.5 w-3.5" />
-              <kbd className="rounded bg-zinc-800 px-1 text-[10px] text-zinc-400">Ctrl K</kbd>
-            </button>
-            <button
-              onClick={() => setPrivacyMode((v) => !v)}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition ${
-                privacyMode
-                  ? 'border-amber-500/40 bg-amber-500/15 text-amber-200'
-                  : 'border-white/10 bg-white/5 text-zinc-300 hover:bg-white/10'
-              }`}
-            >
-              <Lock className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Privacidade</span>
-            </button>
-            <Link
-              href="/admin/finance"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-zinc-300 hover:bg-white/10"
-            >
-              <Wallet className="h-3.5 w-3.5 text-emerald-400" />
-              <span>Financeiro</span>
-            </Link>
-            <Link
-              href="/admin/logs"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-zinc-300 hover:bg-white/10"
-            >
-              <Terminal className="h-3.5 w-3.5 text-red-400" />
-              <span>Logs</span>
-            </Link>
-            <Link
-              href="/admin/infra"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-zinc-300 hover:bg-white/10"
-            >
-              <Server className="h-3.5 w-3.5 text-sky-400" />
-              <span>Infra VPS</span>
-            </Link>
-            <Link
-              href="/security"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-zinc-300 hover:bg-white/10"
-            >
-              <ShieldAlert className="h-3.5 w-3.5 text-amber-400" />
-              <span>Segurança</span>
-            </Link>
-            <button
-              onClick={handleHealthCheck}
-              disabled={checking}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-zinc-200 hover:bg-white/10 disabled:opacity-50"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${checking ? 'animate-spin' : ''}`} />
-              <span>Verificar</span>
-            </button>
-            <button
-              onClick={() => setShowNewModal(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Novo</span>
-            </button>
-            <button
-              onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/30 px-2.5 py-1.5 text-xs text-red-300 hover:bg-red-500/10"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span>Sair</span>
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-7xl px-5 py-6">
+    <AdminShell
+      title="Projetos & Credenciais"
+      subtitle={`${overview?.stats.totalProducts ?? 0} serviços catalogados na VPS ${overview?.vpsHost ?? '153.75.244.238'}`}
+      userLabel={user?.name || user?.email}
+      onOpenCommand={() => setPaletteOpen(true)}
+      actions={
+        <>
+          <button
+            onClick={() => setPrivacyMode((v) => !v)}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition ${
+              privacyMode
+                ? 'border-amber-500/40 bg-amber-500/15 text-amber-200'
+                : 'border-white/10 bg-white/[0.03] text-zinc-300 hover:bg-white/[0.07]'
+            }`}
+          >
+            <Lock className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Privacidade</span>
+          </button>
+          <button
+            onClick={handleHealthCheck}
+            disabled={checking}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-xs text-zinc-200 hover:bg-white/[0.07] disabled:opacity-50"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${checking ? 'animate-spin' : ''}`} />
+            <span className="hidden sm:inline">Verificar</span>
+          </button>
+          <button
+            onClick={() => setShowNewModal(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>Novo</span>
+          </button>
+        </>
+      }
+    >
+      <div>
         {/* KPIs */}
         <section className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
           <div className="rounded-xl border border-white/10 bg-panel p-4">
@@ -569,7 +495,7 @@ export default function AdminDashboardPage() {
             </table>
           </div>
         )}
-      </main>
+      </div>
 
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} products={overview?.products ?? []} />
 
@@ -605,6 +531,6 @@ export default function AdminDashboardPage() {
           {toast}
         </div>
       )}
-    </div>
+    </AdminShell>
   );
 }
