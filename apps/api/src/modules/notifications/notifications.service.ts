@@ -127,4 +127,30 @@ export class NotificationsService {
     });
     return { results };
   }
+
+  async sendErrorAlert(
+    appName: string,
+    snippet: string,
+    actor: { id: string; email: string },
+    ip?: string
+  ) {
+    const cleanSnippet = snippet.slice(0, 600);
+    const msg = [
+      `🚨 ERRO DETECTADO — ${appName}`,
+      `Reportado por: ${actor.email}`,
+      `Trecho:`,
+      cleanSnippet
+    ].join('\n');
+    const results = await this.broadcast(msg);
+    await this.audit.record({
+      actorId: actor.id,
+      actorEmail: actor.email,
+      action: 'NOTIFICATION_ERROR_ALERT_SENT',
+      entityType: 'Pm2Process',
+      entityId: appName,
+      ipAddress: ip,
+      metadata: { results }
+    });
+    return { results };
+  }
 }

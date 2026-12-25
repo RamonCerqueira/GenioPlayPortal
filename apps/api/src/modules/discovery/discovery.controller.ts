@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Put, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { IsArray, IsBoolean, IsOptional, IsString } from 'class-validator';
 import type { Request } from 'express';
@@ -54,5 +54,21 @@ export class DiscoveryController {
   @Roles('SUPER_ADMIN', 'OPS_ENGINEER')
   async scan(@CurrentUser() user: AuthenticatedRequestUser, @Req() req: Request) {
     return this.discovery.scanVps({ id: user.id, email: user.email }, getIp(req));
+  }
+
+  @Get('logs/summary')
+  @Roles('SUPER_ADMIN', 'OPS_ENGINEER')
+  async logsSummary() {
+    return this.discovery.getPm2LogsSummary();
+  }
+
+  @Get('logs/:app')
+  @Roles('SUPER_ADMIN', 'OPS_ENGINEER')
+  async appLogs(
+    @Param('app') app: string,
+    @Query('stream') stream?: 'err' | 'out' | 'both',
+    @Query('lines') lines?: string
+  ) {
+    return this.discovery.getPm2AppLogs(app, stream || 'both', lines ? Number(lines) : 120);
   }
 }

@@ -371,4 +371,101 @@ export class DiscoveryService {
       updatedSslCount
     };
   }
+
+  private readTailLines(filePath: string, maxLines = 120): string[] {
+    if (!filePath || !fs.existsSync(filePath)) return [];
+    try {
+      const stat = fs.statSync(filePath);
+      const readSize = Math.min(stat.size, 64 * 1024);
+      const fd = fs.openSync(filePath, 'r');
+      const buf = Buffer.alloc(readSize);
+      fs.readSync(fd, buf, 0, readSize, Math.max(0, stat.size - readSize));
+      fs.closeSync(fd);
+      return buf
+        .toString('utf8')
+        .split(/\r?\n/)
+        .filter((l) => l.trim().length > 0)
+        .slice(-maxLines);
+    } catch {
+      return [];
+    }
+  }
+
+  private isErrorLine(line: string): boolean {
+    return /(error|exception|fatal|unhandled|eaddrinuse|econnrefused|traceback|syntaxerror|typeerror|referenceerror|cannot find module|prisma.*error)/i.test(
+      line
+    );
+  }
+
+  async getPm2LogsSummary() {
+    const pm2Raw = await this.runCmd('pm2', ['jlist'], 5000);
+    if (!pm2Raw.trim().startsWith('[')) {
+      return { apps: [], collectedAt: new Date().toISOString() };
+    }
+    try {
+      const list = JSON.parse(pm2Raw) as Array<any>;
+      const apps = list
+        .filter((p) => p.name !== 'pm2-logrotate')
+        .map((p) => {
+          const errPath = String(p.pm2_env?.pm_err_log_path || '');
+          const outPath = String(p.pm2_env?.pm_out_log_path || '');
+          const errLines = errPath.startsWith('/root/.pm2/') ? this.readTailLines(errPath, 80) : [];
+          const outLines = outPath.startsWith('/root/.pm2/') ? this.readTailLines(outPath, 40) : [];
+          const detectedErrors = [...errLines, ...outLines].filter((l) => this.isErrorLine(l));
+          return {
+            name: String(p.name),
+            status: String(p.pm2_env?.status || 'unknown'),
+            restarts: typeof p.pm2_env?.restart_time === 'number' ? p.pm2_env.restart_time : 0,
+            memoryMb: p.monit?.memory ? Math.round(p.monit.memory / (1024 * 1024)) : null,
+            errorCount: errLines.length,
+            criticalMatches: detectedErrors.length,
+            lastError: detectedErrors.at(-1) || errLines.at(-1) || null
+          };
+        })
+        .sort((a, b) => b.criticalMatches - a.criticalMatches || b.restarts - a.restarts);
+
+      return { apps, collectedAt: new Date().toISOString() };
+    } catch {
+      return { apps: [], collectedAt: new Date().toISOString() };
+    }
+  }
+
+  async getPm2AppLogs(appName: string, stream: 'err' | 'out' | 'both' = 'both', lines = 120) {
+    const pm2Raw = await this.runCmd('pm2', ['jlist'], 5000);
+    if (!pm2Raw.trim().startsWith('[')) {
+      return { app: appName, entries: [] };
+    }
+    try {
+      const list = JSON.parse(pm2Raw) as Array<any>;
+      const target = list.find((p) => String(p.name) === appName);
+      if (!target) return { app: appName, entries: [] };
+
+      const entries: Array<{ stream: 'err' | 'out'; level: 'ERROR' | 'WARN' | 'INFO'; text: string }> = [];
+      const limit = Math.min(Math.max(lines, 20), 300);
+
+      const errPath = String(target.pm2_env?.pm_err_log_path || '');
+      const outPath = String(target.pm2_env?.pm_out_log_path || '');
+
+      const classify = (text: string, s: 'err' | 'out'): 'ERROR' | 'WARN' | 'INFO' => {
+        if (s === 'err' || this.isErrorLine(text)) return 'ERROR';
+        if (/(warn|deprecated|timeout|retry)/i.test(text)) return 'WARN';
+        return 'INFO';
+      };
+
+      if ((stream === 'err' || stream === 'both') && errPath.startsWith('/root/.pm2/')) {
+        for (const text of this.readTailLines(errPath, limit)) {
+          entries.push({ stream: 'err', level: classify(text, 'err'), text });
+        }
+      }
+      if ((stream === 'out' || stream === 'both') && outPath.startsWith('/root/.pm2/')) {
+        for (const text of this.readTailLines(outPath, limit)) {
+          entries.push({ stream: 'out', level: classify(text, 'out'), text });
+        }
+      }
+
+      return { app: appName, entries };
+    } catch {
+      return { app: appName, entries: [] };
+    }
+  }
 }
