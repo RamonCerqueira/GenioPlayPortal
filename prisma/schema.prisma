@@ -1,0 +1,332 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==========================================
+// 1. IDENTITY & ACCESS (Zero-Trust)
+// ==========================================
+
+enum AdminRole {
+  SUPER_ADMIN
+  FINANCE_ADMIN
+  OPS_ENGINEER
+  PRODUCT_MANAGER
+  AUDITOR
+}
+
+model AdminUser {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  role         AdminRole @default(SUPER_ADMIN)
+  isActive     Boolean   @default(true)
+  totpEnabled  Boolean   @default(false)
+  totpSecretEnc String?
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  sessions  RefreshSession[]
+  auditLogs AuditLog[]
+
+  @@map("admin_users")
+}
+
+model RefreshSession {
+  id          String    @id @default(cuid())
+  userId      String
+  tokenFamily String
+  tokenHash   String    @unique
+  ipAddress   String?
+  userAgent   String?
+  revokedAt   DateTime?
+  expiresAt   DateTime
+  createdAt   DateTime  @default(now())
+
+  user AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([tokenFamily])
+  @@map("refresh_sessions")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actorEmail String?
+  action     String
+  entityType String
+  entityId   String?
+  ipAddress  String?
+  metadata   Json?
+  prevHash   String?
+  entryHash  String   @unique
+  createdAt  DateTime @default(now())
+
+  actor AdminUser? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+// ==========================================
+// 2. PRODUCT REGISTRY & INFRASTRUCTURE
+// ==========================================
+
+enum ProductCategory {
+  SAAS_APPS
+  GASTRONOMIA_SOCIAL
+  EDUCACAO_GOV
+  INFRA_AUTOMACAO
+}
+
+enum EnvironmentType {
+  PRODUCTION
+  STAGING
+  QA
+  DEV
+}
+
+enum ServiceStatus {
+  ONLINE
+  WARNING
+  OFFLINE
+  INTERNAL
+  UNKNOWN
+}
+
+enum CredentialSource {
+  MANUAL
+  SEED
+  DOCS
+  ENV
+  FILE
+  DB
+}
+
+enum RiskLevel {
+  CRITICAL
+  MEDIUM
+  LOW
+}
+
+model Product {
+  id          String          @id @default(cuid())
+  slug        String          @unique
+  name        String
+  category    ProductCategory @default(SAAS_APPS)
+  description String?
+  notes       String?
+  status      ServiceStatus   @default(UNKNOWN)
+  lastHttpCode Int?
+  lastLatencyMs Int?
+  lastCheckedAt DateTime?
+  sortOrder   Int             @default(100)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  environments ProjectEnvironment[]
+  credentials  ProjectCredential[]
+  apiKeys      ProjectApiKey[]
+  journalLines JournalLine[]
+
+  @@index([category])
+  @@index([status])
+  @@map("products")
+}
+
+model ProjectEnvironment {
+  id        String          @id @default(cuid())
+  productId String
+  type      EnvironmentType @default(PRODUCTION)
+  baseUrl   String?
+  adminUrl  String?
+  isPrimary Boolean         @default(true)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  product      Product          @relation(fields: [productId], references: [id], onDelete: Cascade)
+  services     ProjectService[]
+  healthChecks HealthCheckLog[]
+
+  @@unique([productId, type])
+  @@map("project_environments")
+}
+
+model ProjectService {
+  id            String        @id @default(cuid())
+  environmentId String
+  name          String
+  runtime       String?
+  port          String?
+  stack         String?
+  vpsPath       String?
+  databaseName  String?
+  status        ServiceStatus @default(UNKNOWN)
+  lastHttpCode  Int?
+  lastLatencyMs Int?
+  lastCheckedAt DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  environment ProjectEnvironment @relation(fields: [environmentId], references: [id], onDelete: Cascade)
+
+  @@index([environmentId])
+  @@map("project_services")
+}
+
+// ==========================================
+// 3. ENCRYPTED CREDENTIAL VAULT (Envelope AES-256-GCM)
+// ==========================================
+
+model ProjectCredential {
+  id               String           @id @default(cuid())
+  productId        String
+  roleLabel        String
+  loginIdentifier  String?
+  secretCiphertext String?
+  secretIv         String?
+  secretTag        String?
+  encryptedDek     String?
+  dekIv            String?
+  dekTag           String?
+  keyVersion       Int              @default(1)
+  source           CredentialSource @default(MANUAL)
+  riskLevel        RiskLevel        @default(LOW)
+  note             String?
+  lastRotatedAt    DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@index([riskLevel])
+  @@map("project_credentials")
+}
+
+// ==========================================
+// 4. OBSERVABILITY & HEALTH HISTORY
+// ==========================================
+
+model HealthCheckLog {
+  id            String        @id @default(cuid())
+  environmentId String
+  url           String
+  status        ServiceStatus
+  httpCode      Int?
+  latencyMs     Int?
+  errorMessage  String?
+  checkedAt     DateTime      @default(now())
+
+  environment ProjectEnvironment @relation(fields: [environmentId], references: [id], onDelete: Cascade)
+
+  @@index([environmentId, checkedAt])
+  @@map("health_check_logs")
+}
+
+// ==========================================
+// 5. INTEGRATIONS M2M (Future Phase 4)
+// ==========================================
+
+model ProjectApiKey {
+  id         String    @id @default(cuid())
+  productId  String
+  label      String
+  keyPrefix  String    @unique
+  keyHash    String    @unique
+  secretEnc  String
+  isActive   Boolean   @default(true)
+  lastUsedAt DateTime?
+  createdAt  DateTime  @default(now())
+  revokedAt  DateTime?
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@map("project_api_keys")
+}
+
+model WebhookEvent {
+  id             String    @id @default(cuid())
+  idempotencyKey String    @unique
+  productSlug    String
+  eventType      String
+  payload        Json
+  status         String    @default("PENDING") // PENDING | PROCESSED | FAILED | DLQ
+  attempts       Int       @default(0)
+  lastError      String?
+  receivedAt     DateTime  @default(now())
+  processedAt    DateTime?
+
+  @@index([status, receivedAt])
+  @@map("webhook_events")
+}
+
+// ==========================================
+// 6. DOUBLE-ENTRY FINANCIAL LEDGER (Future Phase 3)
+// ==========================================
+
+enum AccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  REVENUE
+  EXPENSE
+}
+
+model LedgerAccount {
+  id        String      @id @default(cuid())
+  code      String      @unique
+  name      String
+  type      AccountType
+  currency  String      @default("BRL")
+  isActive  Boolean     @default(true)
+  createdAt DateTime    @default(now())
+
+  lines JournalLine[]
+
+  @@map("ledger_accounts")
+}
+
+model JournalEntry {
+  id             String   @id @default(cuid())
+  reference      String?
+  description    String
+  competenceDate DateTime
+  settledAt      DateTime?
+  source         String   @default("MANUAL")
+  idempotencyKey String?  @unique
+  createdAt      DateTime @default(now())
+
+  lines JournalLine[]
+
+  @@index([competenceDate])
+  @@map("journal_entries")
+}
+
+model JournalLine {
+  id        String  @id @default(cuid())
+  entryId   String
+  accountId String
+  productId String?
+  debitCents  BigInt @default(0)
+  creditCents BigInt @default(0)
+  memo      String?
+
+  entry   JournalEntry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  account LedgerAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  product Product?      @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([entryId])
+  @@index([accountId])
+  @@index([productId])
+  @@map("journal_lines")
+}
