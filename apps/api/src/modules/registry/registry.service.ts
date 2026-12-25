@@ -17,6 +17,11 @@ export interface CreateProductInput {
   port?: string;
   vpsPath?: string;
   databaseName?: string;
+  isPublic?: boolean;
+  isFeatured?: boolean;
+  publicTagline?: string;
+  publicSummary?: string;
+  publicTags?: string[];
 }
 
 function slugify(value: string): string {
@@ -62,6 +67,15 @@ export class RegistryService {
       lastHttpCode: row.lastHttpCode,
       lastLatencyMs: row.lastLatencyMs,
       lastCheckedAt: row.lastCheckedAt?.toISOString() ?? null,
+      isPublic: Boolean(row.isPublic),
+      isFeatured: Boolean(row.isFeatured),
+      autoDiscovered: Boolean(row.autoDiscovered),
+      publicTagline: row.publicTagline ?? null,
+      publicSummary: row.publicSummary ?? null,
+      publicTags: Array.isArray(row.publicTags) ? row.publicTags : [],
+      sslExpiresAt: row.sslExpiresAt?.toISOString() ?? null,
+      restartCount: row.restartCount ?? null,
+      memoryMb: row.memoryMb ?? null,
       primaryUrl: prodEnv?.baseUrl ?? null,
       primaryAdminUrl: prodEnv?.adminUrl ?? null,
       primaryPort: primarySvc?.port ?? null,
@@ -220,7 +234,12 @@ export class RegistryService {
         name: input.name?.trim() ?? existing.name,
         category: input.category ?? existing.category,
         description: input.description !== undefined ? (input.description.trim() || null) : existing.description,
-        notes: input.notes !== undefined ? (input.notes.trim() || null) : existing.notes
+        notes: input.notes !== undefined ? (input.notes.trim() || null) : existing.notes,
+        ...(input.isPublic !== undefined ? { isPublic: input.isPublic } : {}),
+        ...(input.isFeatured !== undefined ? { isFeatured: input.isFeatured } : {}),
+        ...(input.publicTagline !== undefined ? { publicTagline: input.publicTagline.trim() || null } : {}),
+        ...(input.publicSummary !== undefined ? { publicSummary: input.publicSummary.trim() || null } : {}),
+        ...(input.publicTags !== undefined ? { publicTags: input.publicTags } : {})
       }
     });
 

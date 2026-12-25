@@ -8,6 +8,8 @@ import { IdentityModule } from './modules/identity/identity.module';
 import { VaultModule } from './modules/vault/vault.module';
 import { RegistryModule } from './modules/registry/registry.module';
 import { ObservabilityModule } from './modules/observability/observability.module';
+import { PublicModule } from './modules/public/public.module';
+import { DiscoveryModule } from './modules/discovery/discovery.module';
 
 @Module({
   imports: [
@@ -18,7 +20,9 @@ import { ObservabilityModule } from './modules/observability/observability.modul
     IdentityModule,
     VaultModule,
     RegistryModule,
-    ObservabilityModule
+    ObservabilityModule,
+    PublicModule,
+    DiscoveryModule
   ],
   providers: [
     {

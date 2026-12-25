@@ -20,17 +20,18 @@ enum AdminRole {
 }
 
 model AdminUser {
-  id           String    @id @default(cuid())
-  email        String    @unique
-  name         String
-  passwordHash String
-  role         AdminRole @default(SUPER_ADMIN)
-  isActive     Boolean   @default(true)
-  totpEnabled  Boolean   @default(false)
-  totpSecretEnc String?
-  lastLoginAt  DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id                 String    @id @default(cuid())
+  email              String    @unique
+  name               String
+  passwordHash       String
+  role               AdminRole @default(SUPER_ADMIN)
+  isActive           Boolean   @default(true)
+  mustChangePassword Boolean   @default(false)
+  totpEnabled        Boolean   @default(false)
+  totpSecretEnc      String?
+  lastLoginAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
   sessions  RefreshSession[]
   auditLogs AuditLog[]
@@ -118,19 +119,28 @@ enum RiskLevel {
 }
 
 model Product {
-  id          String          @id @default(cuid())
-  slug        String          @unique
-  name        String
-  category    ProductCategory @default(SAAS_APPS)
-  description String?
-  notes       String?
-  status      ServiceStatus   @default(UNKNOWN)
-  lastHttpCode Int?
-  lastLatencyMs Int?
-  lastCheckedAt DateTime?
-  sortOrder   Int             @default(100)
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
+  id             String          @id @default(cuid())
+  slug           String          @unique
+  name           String
+  category       ProductCategory @default(SAAS_APPS)
+  description    String?
+  notes          String?
+  status         ServiceStatus   @default(UNKNOWN)
+  lastHttpCode   Int?
+  lastLatencyMs  Int?
+  lastCheckedAt  DateTime?
+  isPublic       Boolean         @default(false)
+  isFeatured     Boolean         @default(false)
+  autoDiscovered Boolean         @default(false)
+  publicTagline  String?
+  publicSummary  String?
+  publicTags     String[]        @default([])
+  sslExpiresAt   DateTime?
+  restartCount   Int?
+  memoryMb       Int?
+  sortOrder      Int             @default(100)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
 
   environments ProjectEnvironment[]
   credentials  ProjectCredential[]
@@ -139,7 +149,17 @@ model Product {
 
   @@index([category])
   @@index([status])
+  @@index([isPublic])
   @@map("products")
+}
+
+model PortalSettings {
+  id                    String   @id @default("default")
+  autoPublishDiscovered Boolean  @default(false)
+  ignoredDomains        String[] @default(["portal.genioplay.com.br", "localhost"])
+  updatedAt             DateTime @updatedAt
+
+  @@map("portal_settings")
 }
 
 model ProjectEnvironment {

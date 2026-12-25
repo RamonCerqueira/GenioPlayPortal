@@ -534,10 +534,37 @@ async function main() {
       name,
       passwordHash: hashPassword(password),
       role: 'SUPER_ADMIN',
-      isActive: true
+      isActive: true,
+      mustChangePassword: true
     }
   });
   console.log(`[SEED] Admin Master pronto: ${email}`);
+
+  const ibraEmail = 'ibra@genioplay.com.br';
+  const ibraInitialPw = process.env.INITIAL_IBRA_PASSWORD || 'GenioPlay@Ibra2026';
+  await prisma.adminUser.upsert({
+    where: { email: ibraEmail },
+    update: { name: 'Ibra Có' },
+    create: {
+      email: ibraEmail,
+      name: 'Ibra Có',
+      passwordHash: hashPassword(ibraInitialPw),
+      role: 'SUPER_ADMIN',
+      isActive: true,
+      mustChangePassword: true
+    }
+  });
+  console.log(`[SEED] Admin Ibra Có pronto: ${ibraEmail}`);
+
+  await prisma.portalSettings.upsert({
+    where: { id: 'default' },
+    update: {},
+    create: {
+      id: 'default',
+      autoPublishDiscovered: false,
+      ignoredDomains: ['portal.genioplay.com.br', 'localhost']
+    }
+  });
 
   for (const acc of DEFAULT_LEDGER_ACCOUNTS) {
     await prisma.ledgerAccount.upsert({
@@ -548,7 +575,26 @@ async function main() {
   }
   console.log(`[SEED] Plano de contas contábil (${DEFAULT_LEDGER_ACCOUNTS.length} contas) pronto.`);
 
+  const FEATURED_SLUGS = new Set([
+    'genioplay',
+    'barberpro',
+    'pretobar',
+    'pirambeira',
+    'meifacil',
+    'trampos',
+    'techfix'
+  ]);
+  const PRIVATE_ONLY_SLUGS = new Set(['barberpro-evolution', 'n8n', 'licenciamento']);
+
   for (const item of SEED_PRODUCTS) {
+    const isPublic = !PRIVATE_ONLY_SLUGS.has(item.slug) && item.status === 'ONLINE' && Boolean(item.url?.startsWith('https://'));
+    const isFeatured = isPublic && FEATURED_SLUGS.has(item.slug);
+    const publicTags = item.stack
+      .split(/[+,]/)
+      .map((t) => t.replace(/\([^)]*\)/g, '').trim())
+      .filter((t) => t && t.length <= 24)
+      .slice(0, 4);
+
     const product = await prisma.product.upsert({
       where: { slug: item.slug },
       update: {
@@ -558,7 +604,12 @@ async function main() {
         notes: item.notes ?? null,
         status: item.status,
         lastHttpCode: item.httpCode ?? null,
-        sortOrder: item.sortOrder
+        sortOrder: item.sortOrder,
+        isPublic,
+        isFeatured,
+        publicTagline: item.description,
+        publicSummary: item.description,
+        publicTags
       },
       create: {
         slug: item.slug,
@@ -568,7 +619,12 @@ async function main() {
         notes: item.notes ?? null,
         status: item.status,
         lastHttpCode: item.httpCode ?? null,
-        sortOrder: item.sortOrder
+        sortOrder: item.sortOrder,
+        isPublic,
+        isFeatured,
+        publicTagline: item.description,
+        publicSummary: item.description,
+        publicTags
       }
     });
 

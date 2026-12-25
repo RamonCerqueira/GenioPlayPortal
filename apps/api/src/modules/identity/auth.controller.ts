@@ -24,6 +24,12 @@ class ChangePasswordDto {
   newPassword!: string;
 }
 
+class FirstAccessPasswordDto {
+  @IsString()
+  @MinLength(10)
+  newPassword!: string;
+}
+
 function cookieBase() {
   const secure = String(process.env.COOKIE_SECURE || 'false').toLowerCase() === 'true';
   return {
@@ -106,5 +112,25 @@ export class AuthController {
     res.clearCookie('gp_access', cookieBase());
     res.clearCookie('gp_refresh', cookieBase());
     return out;
+  }
+
+  @Post('first-access-password')
+  @UseGuards(JwtAuthGuard)
+  async firstAccessPassword(
+    @CurrentUser() user: AuthenticatedRequestUser,
+    @Body() dto: FirstAccessPasswordDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response
+  ) {
+    const result = await this.auth.completeFirstAccess(user.id, dto.newPassword, {
+      ip: getClientIp(req),
+      userAgent: req.headers['user-agent']
+    });
+    res.cookie('gp_access', result.accessToken, { ...cookieBase(), maxAge: 15 * 60 * 1000 });
+    res.cookie('gp_refresh', result.refreshToken, {
+      ...cookieBase(),
+      expires: result.refreshExpiresAt
+    });
+    return { user: result.user };
   }
 }

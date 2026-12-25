@@ -104,6 +104,7 @@ export class AuthService {
         name: user.name,
         role: user.role,
         totpEnabled: user.totpEnabled,
+        mustChangePassword: user.mustChangePassword,
         lastLoginAt: new Date().toISOString()
       },
       ...tokens
@@ -160,6 +161,7 @@ export class AuthService {
         name: session.user.name,
         role: session.user.role,
         totpEnabled: session.user.totpEnabled,
+        mustChangePassword: session.user.mustChangePassword,
         lastLoginAt: session.user.lastLoginAt?.toISOString() ?? null
       },
       ...tokens
@@ -194,6 +196,7 @@ export class AuthService {
       name: user.name,
       role: user.role,
       totpEnabled: user.totpEnabled,
+      mustChangePassword: user.mustChangePassword,
       lastLoginAt: user.lastLoginAt?.toISOString() ?? null
     };
   }
@@ -211,7 +214,7 @@ export class AuthService {
     await this.prisma.$transaction([
       this.prisma.adminUser.update({
         where: { id: userId },
-        data: { passwordHash: this.hashPassword(newPassword) }
+        data: { passwordHash: this.hashPassword(newPassword), mustChangePassword: false }
       }),
       this.prisma.refreshSession.updateMany({
         where: { userId, revokedAt: null },
@@ -229,5 +232,50 @@ export class AuthService {
     });
 
     return { ok: true };
+  }
+
+  async completeFirstAccess(userId: string, newPassword: string, meta: { ip?: string; userAgent?: string }) {
+    const user = await this.prisma.adminUser.findUnique({ where: { id: userId } });
+    if (!user) throw new UnauthorizedException();
+    if (newPassword.length < 10) {
+      throw new BadRequestException('A nova senha deve ter pelo menos 10 caracteres.');
+    }
+    if (this.verifyPassword(newPassword, user.passwordHash)) {
+      throw new BadRequestException('Escolha uma senha diferente da senha temporária.');
+    }
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await tx.refreshSession.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: new Date() }
+      });
+      return tx.adminUser.update({
+        where: { id: userId },
+        data: { passwordHash: this.hashPassword(newPassword), mustChangePassword: false }
+      });
+    });
+
+    await this.audit.record({
+      actorId: userId,
+      actorEmail: updated.email,
+      action: 'AUTH_FIRST_ACCESS_PASSWORD_SET',
+      entityType: 'AdminUser',
+      entityId: userId,
+      ipAddress: meta.ip
+    });
+
+    const tokens = await this.issueTokens(updated, meta);
+    return {
+      user: {
+        id: updated.id,
+        email: updated.email,
+        name: updated.name,
+        role: updated.role,
+        totpEnabled: updated.totpEnabled,
+        mustChangePassword: updated.mustChangePassword,
+        lastLoginAt: updated.lastLoginAt?.toISOString() ?? null
+      },
+      ...tokens
+    };
   }
 }

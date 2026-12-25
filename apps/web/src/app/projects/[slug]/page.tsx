@@ -127,7 +127,7 @@ export default function ProjectDetailPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Link
-              href="/"
+              href="/admin"
               className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-panel text-zinc-300 hover:bg-white/10"
             >
               <ArrowLeft className="h-4 w-4" />

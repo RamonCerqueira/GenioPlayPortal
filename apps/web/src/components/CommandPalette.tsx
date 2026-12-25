@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Search, ExternalLink, Shield, LayoutDashboard } from 'lucide-react';
+import { Search, ExternalLink, Shield, LayoutDashboard, Server, Globe } from 'lucide-react';
 import type { ProductDto } from '@genioplay/shared-types';
 
 export function CommandPalette({
@@ -74,13 +74,33 @@ export function CommandPalette({
           </div>
           <button
             onClick={() => {
-              router.push('/');
+              router.push('/admin');
               onClose();
             }}
             className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-zinc-200 hover:bg-white/5"
           >
             <LayoutDashboard className="h-4 w-4 text-indigo-400" />
-            <span>Visão Geral dos Projetos</span>
+            <span>Painel Administrativo (/admin)</span>
+          </button>
+          <button
+            onClick={() => {
+              router.push('/admin/infra');
+              onClose();
+            }}
+            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-zinc-200 hover:bg-white/5"
+          >
+            <Server className="h-4 w-4 text-sky-400" />
+            <span>Infraestrutura VPS & Auto-Discovery</span>
+          </button>
+          <button
+            onClick={() => {
+              router.push('/');
+              onClose();
+            }}
+            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-zinc-200 hover:bg-white/5"
+          >
+            <Globe className="h-4 w-4 text-emerald-400" />
+            <span>Vitrine Pública / Portfólio (/)</span>
           </button>
           <button
             onClick={() => {

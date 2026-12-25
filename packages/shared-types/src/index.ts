@@ -32,6 +32,7 @@ export interface AuthUserDto {
   name: string;
   role: AdminRole;
   totpEnabled: boolean;
+  mustChangePassword: boolean;
   lastLoginAt: string | null;
 }
 
@@ -82,6 +83,15 @@ export interface ProductDto {
   lastHttpCode: number | null;
   lastLatencyMs: number | null;
   lastCheckedAt: string | null;
+  isPublic: boolean;
+  isFeatured: boolean;
+  autoDiscovered: boolean;
+  publicTagline: string | null;
+  publicSummary: string | null;
+  publicTags: string[];
+  sslExpiresAt: string | null;
+  restartCount: number | null;
+  memoryMb: number | null;
   primaryUrl: string | null;
   primaryAdminUrl: string | null;
   primaryPort: string | null;
@@ -93,6 +103,58 @@ export interface ProductDto {
   environments: EnvironmentDto[];
   credentials: CredentialSummaryDto[];
   updatedAt: string;
+}
+
+export interface PublicProjectDto {
+  slug: string;
+  name: string;
+  category: ProductCategory;
+  tagline: string;
+  summary: string;
+  url: string;
+  tags: string[];
+  isFeatured: boolean;
+  status: 'ONLINE' | 'WARNING';
+  latencyMs: number | null;
+}
+
+export interface PublicShowcaseDto {
+  updatedAt: string;
+  stats: {
+    activeProjects: number;
+    featuredProjects: number;
+    categoriesCount: number;
+    technologiesCount: number;
+  };
+  projects: PublicProjectDto[];
+}
+
+export interface VpsProcessDto {
+  name: string;
+  manager: 'PM2' | 'SYSTEMD' | 'DOCKER';
+  status: string;
+  memoryMb: number | null;
+  restarts: number | null;
+  cpuPercent: number | null;
+}
+
+export interface VpsSslDto {
+  domain: string;
+  expiresAt: string;
+  daysLeft: number;
+}
+
+export interface VpsTelemetryDto {
+  hostname: string;
+  collectedAt: string;
+  uptimeText: string;
+  loadAvg: string;
+  memory: { totalMb: number; usedMb: number; percent: number };
+  swap: { totalMb: number; usedMb: number; percent: number };
+  disk: { totalGb: number; usedGb: number; availGb: number; percent: number };
+  processes: VpsProcessDto[];
+  sslCerts: VpsSslDto[];
+  databases: string[];
 }
 
 export interface PortalOverviewDto {

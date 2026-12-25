@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, Param, Post, Put, Req, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { IsEnum, IsOptional, IsString, MinLength } from 'class-validator';
+import { IsArray, IsBoolean, IsEnum, IsOptional, IsString, MinLength } from 'class-validator';
 import type { ProductCategory } from '@prisma/client';
 import type { Request } from 'express';
 import { AuthenticatedRequestUser, CurrentUser, JwtAuthGuard, Roles, RolesGuard } from '../identity/guards';
@@ -54,6 +54,27 @@ class CreateProductDto {
   @IsOptional()
   @IsString()
   databaseName?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  isPublic?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  isFeatured?: boolean;
+
+  @IsOptional()
+  @IsString()
+  publicTagline?: string;
+
+  @IsOptional()
+  @IsString()
+  publicSummary?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  publicTags?: string[];
 }
 
 class UpdateProductDto {
@@ -100,6 +121,27 @@ class UpdateProductDto {
   @IsOptional()
   @IsString()
   databaseName?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  isPublic?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  isFeatured?: boolean;
+
+  @IsOptional()
+  @IsString()
+  publicTagline?: string;
+
+  @IsOptional()
+  @IsString()
+  publicSummary?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  publicTags?: string[];
 }
 
 function getIp(req: Request): string {

@@ -18,11 +18,15 @@ export default function LoginPage() {
     setError('');
     setLoading(true);
     try {
-      await apiFetch('/auth/login', {
+      const res = await apiFetch<{ user: { mustChangePassword: boolean } }>('/auth/login', {
         method: 'POST',
         body: JSON.stringify({ email, password })
       });
-      router.replace('/');
+      if (res.user?.mustChangePassword) {
+        router.replace('/primeiro-acesso');
+      } else {
+        router.replace('/admin');
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Falha ao autenticar.');
     } finally {
