@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, Lock, Search, X } from 'lucide-react';
 import {
@@ -10,7 +10,6 @@ import {
   type PublicShowcaseDto
 } from '@genioplay/shared-types';
 import { ThemeToggleButton, usePortalTheme } from '@/components/ThemeToggle';
-import { EcosystemOrbit3D } from '@/components/EcosystemOrbit3D';
 
 type ShowcaseFilter = 'ALL' | 'FEATURED' | ProductCategory;
 
@@ -110,10 +109,6 @@ export default function PublicPortfolioPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  const handleSelectProject = useCallback((p: PublicProjectDto) => {
-    setSelected(p);
-  }, []);
-
   const featured = useMemo(
     () => (data?.projects ?? []).filter((p) => p.isFeatured),
     [data]
@@ -165,48 +160,51 @@ export default function PublicPortfolioPage() {
       </header>
 
       <main className="mx-auto max-w-6xl px-5 sm:px-8">
-        {/* Hero with Interactive 3D Ecosystem Orbit */}
-        <section className="border-b border-line pb-14 pt-12 sm:pb-20 sm:pt-16">
-          <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
-            <div className="lg:col-span-7">
-              <p className="animate-fade-up mb-4 inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-muted">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
-                Ecossistema vivo · Brasil
-              </p>
+        {/* Cinematic Full-Width Studio Hero (Image now, ready for 15s Video / Theatre.js) */}
+        <section className="border-b border-line pb-14 pt-8 sm:pb-20 sm:pt-10">
+          <div className="relative overflow-hidden rounded-3xl border border-line bg-[#181817] shadow-2xl shadow-black/20">
+            <img
+              src="/images/hero-genioplay.jpg"
+              alt="GenioPlay — Arquitetura modular de sistemas digitais"
+              className="h-[460px] w-full object-cover object-[72%_center] transition-transform duration-700 hover:scale-[1.015] sm:h-[540px] lg:h-[580px]"
+            />
+            {/* Editorial scrim for guaranteed legibility on the left third */}
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0e0e0d]/92 via-[#0e0e0d]/62 to-transparent" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0e0e0d]/65 via-transparent to-transparent" />
 
-              <h1 className="animate-fade-up delay-1 text-4xl font-bold tracking-[-0.035em] text-ink sm:text-6xl sm:leading-[1.04]">
-                Produtos <span className="text-emerald-600 dark:text-emerald-400">SaaS</span> em produção, experiências{' '}
-                <span className="text-orange-600 dark:text-orange-400">reais</span> e engenharia que{' '}
-                <span className="text-violet-600 dark:text-violet-400">escala</span>.
-              </h1>
+            <div className="absolute inset-0 flex flex-col justify-end p-7 sm:justify-center sm:p-12 lg:p-16">
+              <div className="max-w-xl">
+                <p className="animate-fade-up mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-zinc-200 backdrop-blur-md">
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+                  Ecossistema vivo · Brasil
+                </p>
 
-              <p className="animate-fade-up delay-2 mt-6 max-w-xl text-base leading-relaxed text-muted">
-                Sistemas multi-tenant, aplicativos de gastronomia, marketplaces e gestão escolar construídos do zero. Arraste a órbita 3D ou clique em qualquer nó para explorar o projeto.
-              </p>
+                <h1 className="animate-fade-up delay-1 text-3xl font-bold tracking-[-0.035em] text-white sm:text-5xl sm:leading-[1.05]">
+                  Produtos <span className="text-emerald-400">SaaS</span> em produção, experiências{' '}
+                  <span className="text-orange-400">reais</span> e engenharia que{' '}
+                  <span className="text-violet-400">escala</span>.
+                </h1>
 
-              <div className="animate-fade-up delay-3 mt-8 flex flex-wrap items-center gap-3">
-                <a
-                  href="#indice"
-                  className="group inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-accent-ink transition hover:-translate-y-0.5 hover:opacity-90"
-                >
-                  Explorar índice completo
-                  <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                </a>
-                <a
-                  href="#destaques"
-                  className="inline-flex items-center justify-center rounded-lg border border-line bg-surface px-5 py-2.5 text-sm font-medium text-ink transition hover:-translate-y-0.5 hover:border-line-strong"
-                >
-                  Ver destaques
-                </a>
+                <p className="animate-fade-up delay-2 mt-5 max-w-md text-sm leading-relaxed text-zinc-300 sm:text-base">
+                  Sistemas multi-tenant, aplicativos de gastronomia, marketplaces e gestão escolar construídos e operados de ponta a ponta.
+                </p>
+
+                <div className="animate-fade-up delay-3 mt-7 flex flex-wrap items-center gap-3">
+                  <a
+                    href="#indice"
+                    className="group inline-flex items-center justify-center gap-2 rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-zinc-950 transition hover:-translate-y-0.5 hover:bg-zinc-200"
+                  >
+                    Explorar índice completo
+                    <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  </a>
+                  <a
+                    href="#destaques"
+                    className="inline-flex items-center justify-center rounded-lg border border-white/25 bg-white/10 px-5 py-2.5 text-sm font-medium text-white backdrop-blur-md transition hover:-translate-y-0.5 hover:bg-white/20"
+                  >
+                    Ver destaques
+                  </a>
+                </div>
               </div>
-            </div>
-
-            <div className="animate-fade-up delay-2 lg:col-span-5">
-              <EcosystemOrbit3D
-                projects={data?.projects ?? []}
-                theme={theme}
-                onSelectProject={handleSelectProject}
-              />
             </div>
           </div>
 
