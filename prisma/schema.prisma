@@ -390,6 +390,11 @@ model Subscription {
 }
 
 model SubscriptionReceipt {
+  reversedAt DateTime?
+  reversedBy String?
+  reason String?
+  cycle Int @default(0)
+  reversalId String? @unique
   id String @id @default(cuid())
   subscriptionId String
   subscription Subscription @relation(fields:[subscriptionId],references:[id],onDelete:Restrict)
@@ -400,6 +405,6 @@ model SubscriptionReceipt {
   reference String @unique
   actor String
   created DateTime @default(now())
-  @@unique([subscriptionId,due])
+  @@unique([subscriptionId,due,cycle],map:"receipt_cycle")
   @@map("subscription_receipts")
 }

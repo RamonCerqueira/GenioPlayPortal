@@ -106,10 +106,55 @@ async function main() {
         (x) => x.document === "12345678000195",
       ).setupHash,
     );
-    assert.equal(
-      (await api.list(u)).stores.some((x) => "setupHash" in x),
-      false,
+    const issued = (await api.list(u)).stores.find((x) => x.id === pending.id);
+    assert.ok(!("setupHash" in issued));
+    const recover = {
+      action: "recover",
+      project,
+      id: issued.id,
+      revision: 2,
+      confirm: "0195",
+      reason: "Recuperação solicitada",
+    };
+    await assert.rejects(api.change({ ...recover, confirm: "0000" }, u));
+    const reset = await api.change(recover, u);
+    assert.notEqual(reset.initial, generated.initial);
+    const row = (await sync.sync("Bearer " + key, body)).find(
+      (x) => x.code === issued.code,
     );
+    const ack = {
+      code: issued.code,
+      name: issued.name,
+      users: 1,
+      applied: require("node:crypto")
+        .createHash("sha256")
+        .update(row.setupHash)
+        .digest("hex"),
+    };
+    assert.equal(
+      (await sync.sync("Bearer " + key, { stores: [ack] })).find(
+        (x) => x.code === issued.code,
+      ).setupHash,
+      null,
+    );
+    const receipt = (await api.list(u)).stores.find((x) => x.id === s.id)
+      .receipts[0];
+    const undo = {
+      project,
+      id: s.id,
+      action: "reverse",
+      revision: 5,
+      receipt: receipt.id,
+      reason: "Correção de teste",
+    };
+    await api.change(undo, u);
+    await assert.rejects(api.change(undo, u));
+    assert.equal(
+      (await api.list(u)).stores.find((x) => x.id === s.id).due,
+      "2028-01-31",
+    );
+    assert.equal(await db.journalEntry.count(), 2);
+    await api.change({ ...pay, reference: "PIX-correto", revision: 6 }, u);
     console.log(
       "OK: sincronização, Pix, duplicidade, lançamento, bloqueio, nova loja",
     );

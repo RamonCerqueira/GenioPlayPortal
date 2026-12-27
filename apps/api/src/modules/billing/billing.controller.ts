@@ -11,7 +11,7 @@ import {
   ConflictException,
   Header,
 } from "@nestjs/common";
-import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { randomBytes, scrypt, timingSafeEqual, createHash } from "node:crypto";
 import { documentCode } from "./document";
 import { promisify } from "node:util";
 import { PrismaService } from "../../prisma/prisma.service";
@@ -84,6 +84,7 @@ export class BillingController {
       stores: stores.map(({ setupHash, document, ...rest }) => ({
         ...rest,
         issued: !!setupHash || !!rest.synced,
+        pending: !!setupHash,
         ending: document?.slice(-4),
       })),
       today: today(),
@@ -103,7 +104,9 @@ export class BillingController {
     const action = b.action;
     const mc = project === "meucomercio";
     const initial =
-      action === "issue" && mc ? randomBytes(15).toString("base64url") : null;
+      ["issue", "recover"].includes(action) && mc
+        ? randomBytes(15).toString("base64url")
+        : null;
     const setupHash = initial ? await secret(initial) : null;
     const result = await this.db
       .$transaction(async (tx) => {
@@ -177,6 +180,76 @@ export class BillingController {
           throw new ConflictException("Dados alterados. Atualize o painel.");
         const revision = { increment: 1 };
         const where = { id: s.id };
+        if (action === "recover") {
+          check(
+            mc &&
+              s.document &&
+              !s.cancelled &&
+              setupHash &&
+              b.confirm === s.document.slice(-4) &&
+              valid(b.reason, 200) &&
+              b.reason.trim().length >= 8,
+            "Confira o final do documento e informe o motivo da troca.",
+          );
+          return tx.subscription.update({
+            where,
+            data: { setupHash, revision },
+            select: { id: true },
+          });
+        }
+        if (action === "reverse") {
+          check(
+            valid(b.reason, 200) &&
+              b.reason.trim().length >= 8 &&
+              valid(b.receipt),
+            "Informe o motivo da correção.",
+          );
+          const receipt = await tx.subscriptionReceipt.findFirst({
+            where: { subscriptionId: s.id, cycle: 0 },
+            orderBy: { created: "desc" },
+            include: { entry: { include: { lines: true } } },
+          });
+          check(
+            receipt &&
+              receipt.id === b.receipt &&
+              s.due === nextDue(receipt.due, s.anchor),
+            "Somente a última baixa sem alteração de vencimento pode ser corrigida.",
+          );
+          const correction = await tx.journalEntry.create({
+            data: {
+              source: receipt.entry.source,
+              description:
+                "Correção de baixa · " + s.name + " · " + b.reason.trim(),
+              reference: receipt.reference,
+              idempotencyKey: "subscription:reverse:" + receipt.id,
+              competenceDate: new Date(),
+              settledAt: new Date(),
+              lines: {
+                create: receipt.entry.lines.map((l) => ({
+                  accountId: l.accountId,
+                  productId: l.productId,
+                  debitCents: l.creditCents,
+                  creditCents: l.debitCents,
+                })),
+              },
+            },
+          });
+          await tx.subscriptionReceipt.update({
+            where: { id: receipt.id },
+            data: {
+              reversedAt: new Date(),
+              reversedBy: u.email,
+              reason: b.reason.trim(),
+              reversalId: correction.id,
+              cycle: s.revision,
+            },
+          });
+          return tx.subscription.update({
+            where,
+            data: { due: receipt.due, revision },
+            select: { id: true },
+          });
+        }
         if (action === "document") {
           const document = documentCode(b.document);
           check(mc && !s.document && document, "Confira o CPF ou CNPJ.");
@@ -249,7 +322,8 @@ export class BillingController {
         const reference = b.reference.trim();
         const entry = await tx.journalEntry.create({
           data: {
-            idempotencyKey: "subscription:" + s.id + ":" + s.due,
+            idempotencyKey:
+              "subscription:" + s.id + ":" + s.due + ":" + s.revision,
             reference,
             description: product.name + " · " + s.name + " · " + s.due,
             competenceDate: new Date(),
@@ -307,6 +381,8 @@ export class BillingController {
         reference: b.reference ?? null,
         due: b.due ?? null,
         planId: b.planId ?? null,
+        reason: b.reason ?? null,
+        receipt: b.receipt ?? null,
       },
     });
     return { ok: true, initial };
@@ -320,7 +396,10 @@ export class SyncController {
   @Header("Cache-Control", "no-store")
   async sync(
     @Headers("authorization") header: string,
-    @Body() body: { stores: { code: string; name: string; users: number }[] },
+    @Body()
+    body: {
+      stores: { code: string; name: string; users: number; applied?: string }[];
+    },
   ) {
     const key = process.env.MEUCOMERCIO_SYNC_KEY;
     const expected = Buffer.from("Bearer " + key),
@@ -360,11 +439,19 @@ export class SyncController {
           update: {},
         });
         for (const s of body.stores) {
+          const previous = await tx.subscription.findUnique({
+            where: { project_code: { project, code: s.code } },
+            select: { setupHash: true },
+          });
+          const applied =
+            previous?.setupHash &&
+            createHash("sha256").update(previous.setupHash).digest("hex") ===
+              s.applied;
           const values = {
             name: s.name,
             users: s.users,
             synced: new Date(),
-            setupHash: null,
+            ...(applied ? { setupHash: null } : {}),
           };
           await tx.subscription.upsert({
             where: { project_code: { project, code: s.code } },

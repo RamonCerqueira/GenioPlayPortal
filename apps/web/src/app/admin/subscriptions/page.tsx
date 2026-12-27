@@ -16,6 +16,7 @@ type Store = {
   project: string;
   code: string;
   issued: boolean;
+  pending: boolean;
   ending?: string;
   name: string;
   planId: string;
@@ -33,6 +34,9 @@ type Store = {
     created: string;
     cents: number;
     actor: string;
+    reversedAt: string | null;
+    reversedBy: string | null;
+    reason: string | null;
   }[];
 };
 type Data = {
@@ -54,6 +58,8 @@ const primary =
 const titles: Record<string, string> = {
   create: "Nova loja",
   issue: "Gerar senha inicial",
+  recover: "Redefinir senha da loja",
+  reverse: "Corrigir última baixa",
   document: "Vincular CPF ou CNPJ",
   plan: "Novo plano",
   edit: "Editar assinatura",
@@ -128,6 +134,10 @@ export default function Subscriptions() {
           project,
           id: current?.id || selected?.id,
           revision: current?.revision,
+          receipt:
+            action === "reverse"
+              ? current?.receipts.find((r) => !r.reversedAt)?.id
+              : undefined,
           due: f.due || null,
           grace: Number(f.grace || 0),
           seats: Number(f.seats || 0),
@@ -251,6 +261,7 @@ export default function Subscriptions() {
                 receipts
                   .filter(
                     (r) =>
+                      !r.reversedAt &&
                       new Date(r.created)
                         .toLocaleDateString("sv-SE", {
                           timeZone: "America/Sao_Paulo",
@@ -366,6 +377,23 @@ export default function Subscriptions() {
                     >
                       {status(s, data!.today)}
                     </b>
+                    {s.due &&
+                      !s.cancelled &&
+                      s.due >= data!.today &&
+                      Date.parse(s.due) - Date.parse(data!.today) <=
+                        604800000 && (
+                        <p className="text-amber-500">Vence em até 7 dias</p>
+                      )}
+                    {s.pending && (
+                      <p className="text-amber-500">
+                        Senha aguardando confirmação
+                      </p>
+                    )}
+                    {s.synced && Date.now() - Date.parse(s.synced) > 300000 && (
+                      <p className="text-red-500">
+                        Sem sincronização há mais de 5 minutos
+                      </p>
+                    )}
                     <p className="text-xs text-muted">
                       {s.synced
                         ? "Sincronizada em " +
@@ -388,6 +416,15 @@ export default function Subscriptions() {
                       ? ["issue"]
                       : []),
                     ...(s.due && !s.cancelled ? ["paid"] : []),
+                    ...(s.receipts.some((r) => !r.reversedAt)
+                      ? ["reverse"]
+                      : []),
+                    ...(project === "meucomercio" &&
+                    s.issued &&
+                    s.ending &&
+                    !s.cancelled
+                      ? ["recover"]
+                      : []),
                     "edit",
                     s.manual ? "release" : "block",
                     s.cancelled ? "resume" : "cancel",
@@ -442,6 +479,11 @@ export default function Subscriptions() {
                   </p>
                 </div>
                 <div>
+                  {r.reversedAt && (
+                    <p className="text-amber-500">
+                      Corrigida por {r.reversedBy} · {r.reason}
+                    </p>
+                  )}
                   {brl(r.cents)} ·{" "}
                   {new Date(r.created).toLocaleDateString("pt-BR")}
                 </div>
@@ -509,6 +551,45 @@ export default function Subscriptions() {
                     />
                   </label>
                 </>
+              )}
+              {action === "recover" && (
+                <>
+                  <p>
+                    Confirme a identidade do contratante antes da troca. Após
+                    sincronizar, a loja encerrará as sessões existentes. As
+                    senhas pessoais serão mantidas.
+                  </p>
+                  <label className="block">
+                    Últimos 4 caracteres do CPF ou CNPJ
+                    <input
+                      className={input}
+                      name="confirm"
+                      minLength={4}
+                      maxLength={4}
+                      required
+                    />
+                  </label>
+                </>
+              )}
+              {action === "reverse" && (
+                <p>
+                  Corrigir a baixa{" "}
+                  {current?.receipts.find((r) => !r.reversedAt)?.reference} cria
+                  um lançamento inverso e restaura o vencimento anterior. Pode
+                  bloquear a loja. Nenhum Pix é enviado.
+                </p>
+              )}
+              {["reverse", "recover"].includes(action) && (
+                <label className="block">
+                  Motivo para a auditoria
+                  <input
+                    required
+                    minLength={8}
+                    maxLength={200}
+                    name="reason"
+                    className={input}
+                  />
+                </label>
               )}
               {action === "issue" && (
                 <p>
@@ -642,7 +723,7 @@ export default function Subscriptions() {
       {initial && (
         <div className="fixed inset-0 z-[110] grid place-items-center bg-black/60 p-4">
           <div className="w-full max-w-md rounded-xl bg-surface p-6 text-ink">
-            <b>Senha inicial da loja</b>
+            <b>Nova senha da loja</b>
             <p className="my-4 text-sm">
               Copie agora e entregue apenas ao contratante. A loja estará
               disponível após a sincronização.
