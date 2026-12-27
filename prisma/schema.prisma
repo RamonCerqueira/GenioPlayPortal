@@ -146,6 +146,7 @@ model Product {
   credentials  ProjectCredential[]
   apiKeys      ProjectApiKey[]
   journalLines JournalLine[]
+  billingPlans BillingPlan[]
 
   @@index([category])
   @@index([status])
@@ -317,6 +318,7 @@ model LedgerAccount {
 }
 
 model JournalEntry {
+  subscriptionReceipt SubscriptionReceipt?
   id             String   @id @default(cuid())
   reference      String?
   description    String
@@ -349,4 +351,55 @@ model JournalLine {
   @@index([accountId])
   @@index([productId])
   @@map("journal_lines")
+}
+
+model BillingPlan {
+  id String @id @default(cuid())
+  productId String
+  product Product @relation(fields:[productId],references:[id],onDelete:Restrict)
+  name String
+  cents Int
+  seats Int
+  archived Boolean @default(false)
+  subscriptions Subscription[]
+  @@unique([productId,name])
+  @@map("billing_plans")
+}
+
+model Subscription {
+  document String?
+  @@unique([project,document])
+  id String @id @default(cuid())
+  planId String
+  plan BillingPlan @relation(fields:[planId],references:[id],onDelete:Restrict)
+  project String
+  code String
+  name String
+  due String?
+  anchor Int @default(1)
+  grace Int @default(0)
+  manual Boolean @default(false)
+  cancelled Boolean @default(false)
+  users Int @default(0)
+  setupHash String?
+  synced DateTime?
+  revision Int @default(1)
+  receipts SubscriptionReceipt[]
+  @@unique([project,code])
+  @@map("subscriptions")
+}
+
+model SubscriptionReceipt {
+  id String @id @default(cuid())
+  subscriptionId String
+  subscription Subscription @relation(fields:[subscriptionId],references:[id],onDelete:Restrict)
+  entryId String @unique
+  entry JournalEntry @relation(fields:[entryId],references:[id],onDelete:Restrict)
+  due String
+  cents Int
+  reference String @unique
+  actor String
+  created DateTime @default(now())
+  @@unique([subscriptionId,due])
+  @@map("subscription_receipts")
 }

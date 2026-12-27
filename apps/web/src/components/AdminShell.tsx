@@ -8,6 +8,7 @@ import {
   Terminal,
   Server,
   Wallet,
+  CalendarDays,
   ShieldAlert,
   Globe,
   LogOut,
@@ -40,6 +41,7 @@ const NAV_GROUPS = [
     label: 'Negócio',
     items: [
       { href: '/admin/finance', label: 'Financeiro', icon: Wallet, exact: false }
+      ,{ href: '/admin/subscriptions', label: 'Assinaturas', icon: CalendarDays, exact: false }
     ]
   },
   {

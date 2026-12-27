@@ -263,6 +263,7 @@ export class LedgerService {
   async removeEntry(id: string, actor: { id: string; email: string }, ip?: string) {
     const exists = await this.prisma.journalEntry.findUnique({ where: { id } });
     if (!exists) throw new NotFoundException('Lançamento não encontrado.');
+    if (exists.idempotencyKey?.startsWith('subscription:')) throw new BadRequestException('Recebimento vinculado a uma assinatura.');
     await this.prisma.journalEntry.delete({ where: { id } });
     await this.audit.record({
       actorId: actor.id,

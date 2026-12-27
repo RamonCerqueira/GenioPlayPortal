@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { BillingController, SyncController } from './modules/billing/billing.controller';
 import { ConfigModule } from '@nestjs/config';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
@@ -14,6 +15,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
 import { LedgerModule } from './modules/ledger/ledger.module';
 
 @Module({
+  controllers: [BillingController, SyncController],
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 60 }]),
