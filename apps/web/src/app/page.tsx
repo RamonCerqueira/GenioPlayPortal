@@ -2,534 +2,460 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowDown, ArrowUpRight, Lock, Search, X } from 'lucide-react';
+import { ArrowUpRight, Check, Lock, Search, X } from 'lucide-react';
 import {
-  PRODUCT_CATEGORY_LABELS,
-  type ProductCategory,
-  type PublicProjectDto,
-  type PublicShowcaseDto
-} from '@genioplay/shared-types';
-import { ScrollVideoCanvas } from '@/components/ScrollVideoCanvas';
+  SHOWCASE_CATALOG,
+  VERTICALS,
+  type ShowcaseMeta,
+  type VerticalKey
+} from '@/data/showcaseCatalog';
 
-type ShowcaseFilter = 'ALL' | 'FEATURED' | ProductCategory;
+type FilterKey = 'ALL' | 'FEATURED' | VerticalKey;
 
-const TOTAL_FRAMES = 150;
-
-const FILTERS: Array<{ key: ShowcaseFilter; label: string; dot?: string }> = [
+const FILTER_OPTIONS: Array<{ key: FilterKey; label: string; dot?: string }> = [
   { key: 'ALL', label: 'Todos' },
-  { key: 'FEATURED', label: 'Destaques' },
-  { key: 'SAAS_APPS', label: 'SaaS & Apps', dot: 'bg-emerald-400' },
-  { key: 'GASTRONOMIA_SOCIAL', label: 'Gastronomia & Social', dot: 'bg-orange-400' },
-  { key: 'EDUCACAO_GOV', label: 'Educação & Gov', dot: 'bg-violet-400' }
+  { key: 'FEATURED', label: 'Carros-chefe' },
+  { key: 'COMERCIO_GESTAO', label: 'Gestão & Comércio', dot: 'bg-emerald-400' },
+  { key: 'GASTRONOMIA_EVENTOS', label: 'Gastronomia & Eventos', dot: 'bg-orange-400' },
+  { key: 'MARKETPLACES', label: 'Marketplaces', dot: 'bg-emerald-400' },
+  { key: 'IA_PRODUTIVIDADE', label: 'IA & Produtividade', dot: 'bg-violet-400' },
+  { key: 'EDUCACAO_GOV', label: 'Educação & Gov', dot: 'bg-violet-400' },
+  { key: 'LOGISTICA_RH', label: 'Logística & RH', dot: 'bg-orange-400' },
+  { key: 'PETS_SOCIAL', label: 'Pets & Social', dot: 'bg-violet-400' }
 ];
 
-const CAT_STYLE: Record<ProductCategory, { dot: string; text: string; border: string; hoverBar: string }> = {
-  SAAS_APPS: {
-    dot: 'bg-emerald-400',
-    text: 'text-emerald-400',
-    border: 'hover:border-emerald-400/40',
-    hoverBar: 'group-hover:border-l-emerald-400'
-  },
-  GASTRONOMIA_SOCIAL: {
-    dot: 'bg-orange-400',
-    text: 'text-orange-400',
-    border: 'hover:border-orange-400/40',
-    hoverBar: 'group-hover:border-l-orange-400'
-  },
-  EDUCACAO_GOV: {
-    dot: 'bg-violet-400',
-    text: 'text-violet-400',
-    border: 'hover:border-violet-400/40',
-    hoverBar: 'group-hover:border-l-violet-400'
-  },
-  INFRA_AUTOMACAO: {
-    dot: 'bg-sky-400',
-    text: 'text-sky-400',
-    border: 'hover:border-sky-400/40',
-    hoverBar: 'group-hover:border-l-sky-400'
-  }
-};
+function ProjectScreenshot({
+  project,
+  className = ''
+}: {
+  project: ShowcaseMeta;
+  className?: string;
+}) {
+  const [failed, setFailed] = useState(false);
+  const v = VERTICALS[project.vertical];
+  const host = project.url.replace(/^https?:\/\//, '').replace(/\/$/, '');
 
-const CURATED_COPY: Record<string, string> = {
-  genioplay: 'Hub central de aprendizado, cursos e gestão administrativa do ecossistema GenioPlay.',
-  barberpro: 'Agenda, controle de clientes, comissões e automação via WhatsApp para barbearias.',
-  pretobar: 'Aplicativo de experiências, cardápio digital e painel de gestão do Grupo Preto Bar.',
-  pirambeira: 'Plataforma social de eventos, promoções, cupons e gestão de público do Pirambeira.',
-  meifacil: 'Organização financeira, obrigações e painel simplificado para microempreendedores.',
-  trampos: 'Marketplace para conexão entre clientes, prestadores e missões com gestão completa.',
-  techfix: 'Buscador e plataforma de conexão com técnicos especializados e gestão de chamados.',
-  deliveryguardian: 'Roteirização, acompanhamento de frotas e operação logística de entregas.',
-  rag: 'Ambiente operacional de conhecimento e workflows assistidos por IA.',
-  richards: 'Área de membros, trilhas de conteúdo e gestão financeira de alunos.',
-  kandidatu: 'Sistema web e API de recrutamento e gestão de candidaturas.',
-  mgbp: 'Portal institucional com gestão de membros, secretaria e diretoria.',
-  celebrate: 'Experiência digital para gestão de convidados, RSVPs e eventos.',
-  matchanimal: 'Aplicativo social em tempo real com conexão instantânea via Socket.IO.',
-  proximous: 'Plataforma de gestão e relacionamento de proximidade.',
-  vitrine: 'Catálogo digital e vitrine de produtos com API dedicada.',
-  escolatakir: 'Gestão escolar multi-tenant com controle acadêmico, turmas e documentos.',
-  validacaocertificado: 'Portal público para consulta e autenticação de certificados emitidos.'
-};
+  if (failed) {
+    return (
+      <div className={`flex h-full w-full flex-col justify-between bg-[#0f1116] p-5 ${className}`}>
+        <div className="flex items-center justify-between">
+          <span className={`inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider ${v.text}`}>
+            <span className={`h-1.5 w-1.5 rounded-full ${v.dot}`} />
+            {v.label}
+          </span>
+        </div>
+        <div>
+          <div className="text-xl font-bold tracking-tight text-white">{project.name}</div>
+          <div className="mt-1 font-mono text-[11px] text-zinc-500">{host}</div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={`/images/projects/${project.slug}.webp`}
+      alt={`Tela principal do ${project.name}`}
+      loading="lazy"
+      onError={() => setFailed(true)}
+      className={`h-full w-full object-cover object-top ${className}`}
+    />
+  );
+}
 
 export default function PublicPortfolioPage() {
-  const [data, setData] = useState<PublicShowcaseDto | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<ShowcaseFilter>('ALL');
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [filter, setFilter] = useState<FilterKey>('ALL');
   const [search, setSearch] = useState('');
-  const [selected, setSelected] = useState<PublicProjectDto | null>(null);
-  const [scrollPct, setScrollPct] = useState(0);
-
-  const storySectionRef = useRef<HTMLElement | null>(null);
-  const storyRef = useRef({ progress: 0, storyProgress: 0 });
+  const [selected, setSelected] = useState<ShowcaseMeta | null>(null);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', 'dark');
-    fetch('/api/v1/public/showcase', { cache: 'no-store' })
-      .then((r) => r.json())
-      .then((json: PublicShowcaseDto) => setData(json))
-      .catch(() => {})
-      .finally(() => setLoading(false));
+    if (videoRef.current) {
+      videoRef.current.playbackRate = 0.72;
+    }
   }, []);
 
-  useEffect(() => {
-    const onScroll = () => {
-      const scrollY = window.scrollY;
-      const docHeight = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      storyRef.current.progress = Math.min(1, Math.max(0, scrollY / docHeight));
-
-      if (storySectionRef.current) {
-        const rect = storySectionRef.current.getBoundingClientRect();
-        const total = Math.max(1, storySectionRef.current.offsetHeight - window.innerHeight);
-        const sp = Math.min(1, Math.max(0, -rect.top / total));
-        storyRef.current.storyProgress = sp;
-        setScrollPct(Math.round(sp * 100));
-      }
-    };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-    };
-  }, []);
-
-  const featured = useMemo(() => (data?.projects ?? []).filter((p) => p.isFeatured), [data]);
+  const featured = useMemo(
+    () => SHOWCASE_CATALOG.filter((p) => p.featured).sort((a, b) => a.order - b.order),
+    []
+  );
 
   const filtered = useMemo(() => {
-    const list = data?.projects ?? [];
     const q = search.trim().toLowerCase();
-    return list.filter((p) => {
-      if (filter === 'FEATURED' && !p.isFeatured) return false;
-      if (filter !== 'ALL' && filter !== 'FEATURED' && p.category !== filter) return false;
+    return SHOWCASE_CATALOG.filter((p) => {
+      if (filter === 'FEATURED' && !p.featured) return false;
+      if (filter !== 'ALL' && filter !== 'FEATURED' && p.vertical !== filter) return false;
       if (!q) return true;
-      const copy = CURATED_COPY[p.slug] || p.tagline;
-      return [p.name, copy, ...p.tags].join(' ').toLowerCase().includes(q);
-    });
-  }, [data, filter, search]);
+      return [p.name, p.tagline, p.summary, p.audience, ...p.tags, ...p.features]
+        .join(' ')
+        .toLowerCase()
+        .includes(q);
+    }).sort((a, b) => a.order - b.order);
+  }, [filter, search]);
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-[#0d0e11] text-zinc-100">
-      {/* FULL-SCREEN SCROLL-SCRUBBED CINEMATIC CANVAS (MESMA MECÂNICA DO TRAMPOS) */}
-      <ScrollVideoCanvas totalFrames={TOTAL_FRAMES} storyRef={storyRef} />
-
-      {/* Header fixo minimalista */}
-      <header className="fixed inset-x-0 top-0 z-50 border-b border-white/10 bg-[#0d0e11]/65 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
+    <div className="min-h-screen bg-[#0c0d10] text-zinc-100">
+      {/* Header */}
+      <header className="fixed inset-x-0 top-0 z-40 border-b border-white/10 bg-[#0c0d10]/75 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-8">
           <Link href="/" className="flex items-center gap-2.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.8)]" />
+            <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
             <span className="text-sm font-bold tracking-tight text-white">GenioPlay</span>
-            <span className="hidden font-mono text-[10px] uppercase tracking-widest text-zinc-400 sm:inline">
-              / Ecosystem
+            <span className="hidden font-mono text-[10px] uppercase tracking-widest text-zinc-500 sm:inline">
+              / Produtos
             </span>
           </Link>
 
           <nav className="flex items-center gap-5">
-            <a href="#experiencia" className="hidden text-xs font-medium text-zinc-300 transition hover:text-white sm:inline">
-              Experiência
+            <a href="#carros-chefe" className="hidden text-xs font-medium text-zinc-300 hover:text-white sm:inline">
+              Carros-chefe
             </a>
-            <a href="#destaques" className="hidden text-xs font-medium text-zinc-300 transition hover:text-white sm:inline">
-              Destaques
+            <a href="#catalogo" className="hidden text-xs font-medium text-zinc-300 hover:text-white sm:inline">
+              Catálogo
             </a>
-            <a href="#indice" className="hidden text-xs font-medium text-zinc-300 transition hover:text-white sm:inline">
-              Índice
-            </a>
-            <a href="#stack" className="hidden text-xs font-medium text-zinc-300 transition hover:text-white sm:inline">
-              Stack
+            <a href="#stack" className="hidden text-xs font-medium text-zinc-300 hover:text-white sm:inline">
+              Engenharia
             </a>
             <Link
               href="/login"
               className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-zinc-200"
             >
               <Lock className="h-3 w-3" />
-              Admin
+              Área Restrita
             </Link>
           </nav>
         </div>
-        {/* Progress bar */}
-        <div className="h-[1px] w-full bg-white/5">
-          <div
-            className="h-full bg-gradient-to-r from-emerald-400 via-orange-400 to-violet-400 transition-all duration-100"
-            style={{ width: `${scrollPct}%` }}
-          />
-        </div>
       </header>
 
-      {/* STORYTELLING TRACK OVER FULL-SCREEN SCRUBBED VIDEO */}
-      <section
-        id="experiencia"
-        ref={storySectionRef}
-        className="relative z-10"
-      >
-        {/* Chapter 01: Hero */}
-        <div className="flex min-h-screen items-center px-5 pt-20 sm:px-8">
-          <div className="mx-auto w-full max-w-6xl">
-            <div className="max-w-xl">
-              <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/35 px-3.5 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-zinc-200 backdrop-blur-md">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
-                {data?.stats.activeProjects ?? '18'} sistemas operando em produção
-              </p>
+      {/* Silky-Smooth 24fps Native Video Hero */}
+      <section className="relative flex min-h-[86vh] items-center overflow-hidden border-b border-white/10 pt-16">
+        <video
+          ref={videoRef}
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          poster="/images/hero-genioplay.jpg"
+          className="absolute inset-0 h-full w-full object-cover object-[70%_center]"
+        >
+          <source src="/images/hero-frame.mp4" type="video/mp4" />
+        </video>
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0c0d10]/95 via-[#0c0d10]/65 to-[#0c0d10]/20" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0c0d10] via-transparent to-[#0c0d10]/35" />
 
-              <h1 className="text-4xl font-bold tracking-[-0.035em] text-white sm:text-6xl sm:leading-[1.04]">
-                Produtos <span className="text-emerald-400">SaaS</span> em produção, experiências{' '}
-                <span className="text-orange-400">reais</span> e engenharia que{' '}
-                <span className="text-violet-400">escala</span>.
-              </h1>
+        <div className="relative z-10 mx-auto w-full max-w-7xl px-5 py-16 sm:px-8">
+          <div className="max-w-2xl">
+            <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/40 px-3.5 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-zinc-200 backdrop-blur-md">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+              {SHOWCASE_CATALOG.length} plataformas em produção
+            </p>
 
-              <p className="mt-6 max-w-md text-base leading-relaxed text-zinc-300">
-                Role a página para explorar o núcleo modular da GenioPlay e conhecer cada plataforma no ar.
-              </p>
+            <h1 className="text-4xl font-bold tracking-[-0.035em] text-white sm:text-6xl sm:leading-[1.04]">
+              Produtos <span className="text-emerald-400">SaaS</span> prontos para vender, experiências{' '}
+              <span className="text-orange-400">reais</span> e software que{' '}
+              <span className="text-violet-400">escala</span>.
+            </h1>
 
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                <a
-                  href="#destaques"
-                  className="inline-flex items-center gap-2 rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-zinc-200"
-                >
-                  Ver projetos <ArrowUpRight className="h-4 w-4" />
-                </a>
-                <a
-                  href="#indice"
-                  className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-black/30 px-5 py-2.5 text-sm font-medium text-white backdrop-blur-md transition hover:bg-white/10"
-                >
-                  Índice completo
-                </a>
-              </div>
+            <p className="mt-6 max-w-xl text-base leading-relaxed text-zinc-300">
+              Conheça o ecossistema GenioPlay: sistemas de gestão comercial, barbearias, gastronomia, marketplaces, educação, logística e inteligência artificial operando todos os dias na nuvem.
+            </p>
 
-              <div className="mt-14 inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-zinc-400">
-                <ArrowDown className="h-3.5 w-3.5 animate-bounce text-emerald-400" />
-                Role para controlar a cena
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Chapter 02 */}
-        <div className="flex min-h-[90vh] items-center px-5 sm:px-8">
-          <div className="mx-auto w-full max-w-6xl">
-            <div className="max-w-lg rounded-2xl border border-white/10 bg-[#0d0e11]/55 p-7 backdrop-blur-xl sm:p-9">
-              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-emerald-400">
-                01 · Arquitetura Modular
-              </p>
-              <h2 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                Cada produto desacoplado, isolado e pronto para crescer.
-              </h2>
-              <p className="mt-3 text-sm leading-relaxed text-zinc-300">
-                Front-ends em Next.js, APIs NestJS/Django/Java e bancos PostgreSQL independentes — evitando efeito cascata e mantendo deploy ágil em cada vertical.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Chapter 03 */}
-        <div className="flex min-h-[90vh] items-center px-5 sm:px-8">
-          <div className="mx-auto w-full max-w-6xl">
-            <div className="max-w-lg rounded-2xl border border-white/10 bg-[#0d0e11]/55 p-7 backdrop-blur-xl sm:p-9">
-              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-orange-400">
-                02 · Experiências Reais
-              </p>
-              <h2 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                Da ideia à operação diária com usuários e clientes ativos.
-              </h2>
-              <p className="mt-3 text-sm leading-relaxed text-zinc-300">
-                Barbearias, bares e eventos, escolas multi-tenant, marketplaces e aplicativos sociais — cada plataforma pensada para uso real em desktop e celular.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Chapter 04 */}
-        <div className="flex min-h-[90vh] items-center px-5 sm:px-8">
-          <div className="mx-auto w-full max-w-6xl">
-            <div className="max-w-lg rounded-2xl border border-white/10 bg-[#0d0e11]/55 p-7 backdrop-blur-xl sm:p-9">
-              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-violet-400">
-                03 · Controle & Escala
-              </p>
-              <h2 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                Monitoramento contínuo, segurança e governança em um só lugar.
-              </h2>
-              <p className="mt-3 text-sm leading-relaxed text-zinc-300">
-                Auto-discovery de novos serviços na VPS, SSL monitorado, logs unificados, cofre criptografado AES-256-GCM e auditoria imutável.
-              </p>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <a
+                href="#carros-chefe"
+                className="inline-flex items-center gap-2 rounded-lg bg-white px-6 py-3 text-sm font-semibold text-zinc-950 transition hover:bg-zinc-200"
+              >
+                Ver carros-chefe <ArrowUpRight className="h-4 w-4" />
+              </a>
+              <a
+                href="#catalogo"
+                className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-black/35 px-6 py-3 text-sm font-medium text-white backdrop-blur-md transition hover:bg-white/10"
+              >
+                Explorar todos ({SHOWCASE_CATALOG.length})
+              </a>
             </div>
           </div>
         </div>
       </section>
 
-      {/* SOLID GLASS CONTENT OVERLAY (SHOWCASE, INDEX, STACK) */}
-      <div className="relative z-20 border-t border-white/10 bg-[#0d0e11]/92 backdrop-blur-2xl">
-        <main className="mx-auto max-w-6xl px-5 sm:px-8">
-          {/* Metrics */}
-          <section className="grid grid-cols-2 gap-y-6 border-b border-white/10 py-12 sm:grid-cols-4 sm:gap-x-8">
+      <main className="mx-auto max-w-7xl px-5 sm:px-8">
+        {/* Flagship Products with REAL Screenshots */}
+        <section id="carros-chefe" className="border-b border-white/10 py-20">
+          <div className="mb-12 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <div className="font-mono text-3xl font-semibold text-emerald-400 tabular-nums">
-                {data?.stats.activeProjects ?? '18'}
-              </div>
-              <div className="mt-1 text-xs text-zinc-400">Sistemas ativos</div>
+              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-orange-400">
+                Portfólio Comercial
+              </p>
+              <h2 className="mt-1.5 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+                Carros-chefe do ecossistema
+              </h2>
+              <p className="mt-2 max-w-2xl text-sm text-zinc-400">
+                Clique em qualquer plataforma para ver para quem serve, principais funcionalidades e acessar o sistema no ar.
+              </p>
             </div>
-            <div>
-              <div className="font-mono text-3xl font-semibold text-orange-400 tabular-nums">
-                {data?.stats.featuredProjects ?? '7'}
-              </div>
-              <div className="mt-1 text-xs text-zinc-400">Cases em destaque</div>
-            </div>
-            <div>
-              <div className="font-mono text-3xl font-semibold text-violet-400 tabular-nums">
-                {data?.stats.categoriesCount ?? '3'}
-              </div>
-              <div className="mt-1 text-xs text-zinc-400">Verticais de mercado</div>
-            </div>
-            <div>
-              <div className="font-mono text-3xl font-semibold text-white tabular-nums">
-                {data?.stats.technologiesCount ?? '12'}+
-              </div>
-              <div className="mt-1 text-xs text-zinc-400">Tecnologias em uso</div>
-            </div>
-          </section>
+          </div>
 
-          {/* Featured */}
-          {!loading && featured.length > 0 && (
-            <section id="destaques" className="border-b border-white/10 py-16">
-              <div className="mb-10">
-                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-orange-400">Seleção</p>
-                <h2 className="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                  Cases em destaque
-                </h2>
-              </div>
-
-              <div className="grid gap-4 md:grid-cols-2">
-                {featured.map((p, idx) => {
-                  const desc = CURATED_COPY[p.slug] || p.tagline;
-                  const host = p.url.replace(/^https?:\/\//, '');
-                  const st = CAT_STYLE[p.category];
-                  return (
-                    <article
-                      key={p.slug}
-                      onClick={() => setSelected(p)}
-                      className={`group flex cursor-pointer flex-col justify-between rounded-2xl border border-white/10 bg-[#13151a] p-7 transition-all duration-200 hover:-translate-y-1 hover:bg-[#171a21] sm:p-8 ${st.border}`}
-                    >
-                      <div>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-xs text-zinc-500">
-                            {String(idx + 1).padStart(2, '0')}
-                          </span>
-                          <span className={`inline-flex items-center gap-1.5 font-mono text-[10px] font-medium uppercase tracking-wider ${st.text}`}>
-                            <span className={`h-1.5 w-1.5 rounded-full ${st.dot}`} />
-                            {PRODUCT_CATEGORY_LABELS[p.category]}
-                          </span>
-                        </div>
-                        <h3 className="mt-5 text-2xl font-bold tracking-tight text-white">{p.name}</h3>
-                        <p className="mt-2.5 text-sm leading-relaxed text-zinc-400">{desc}</p>
-                      </div>
-
-                      <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
-                        <div className="flex flex-wrap gap-2">
-                          {p.tags.slice(0, 3).map((tag) => (
-                            <span key={tag} className="font-mono text-[10px] text-zinc-500">{tag}</span>
-                          ))}
-                        </div>
-                        <a
-                          href={p.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={(e) => e.stopPropagation()}
-                          className="inline-flex items-center gap-1 font-mono text-xs font-medium text-white hover:underline"
-                        >
-                          {host} <ArrowUpRight className="h-3.5 w-3.5" />
-                        </a>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            </section>
-          )}
-
-          {/* Index */}
-          <section id="indice" className="border-b border-white/10 py-16">
-            <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-emerald-400">
-                  Catálogo Completo
-                </p>
-                <h2 className="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                  Índice de plataformas
-                </h2>
-              </div>
-
-              <div className="relative w-full max-w-xs">
-                <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
-                <input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Filtrar por nome ou tecnologia..."
-                  className="w-full rounded-lg border border-white/10 bg-[#13151a] py-2 pl-9 pr-3 text-xs text-white placeholder-zinc-500 outline-none focus:border-white/40"
-                />
-              </div>
-            </div>
-
-            <div className="mb-6 flex flex-wrap gap-2">
-              {FILTERS.map((f) => (
-                <button
-                  key={f.key}
-                  onClick={() => setFilter(f.key)}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-medium transition ${
-                    filter === f.key
-                      ? 'border-white bg-white text-zinc-950'
-                      : 'border-white/10 bg-[#13151a] text-zinc-400 hover:border-white/25 hover:text-white'
-                  }`}
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {featured.map((p) => {
+              const v = VERTICALS[p.vertical];
+              return (
+                <article
+                  key={p.slug}
+                  onClick={() => setSelected(p)}
+                  className={`group flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#12141a] transition-all duration-200 hover:-translate-y-1 hover:shadow-2xl hover:shadow-black/40 ${v.border}`}
                 >
-                  {f.dot && <span className={`h-1.5 w-1.5 rounded-full ${f.dot}`} />}
-                  {f.label}
-                </button>
+                  {/* REAL SCREENSHOT */}
+                  <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-white/10 bg-[#090a0d]">
+                    <ProjectScreenshot
+                      project={p}
+                      className="transition-transform duration-500 group-hover:scale-[1.03]"
+                    />
+                    <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/70 px-2.5 py-0.5 font-mono text-[10px] font-medium text-emerald-300 backdrop-blur-md">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                      No ar
+                    </span>
+                  </div>
+
+                  {/* Commercial Copy */}
+                  <div className="flex flex-1 flex-col p-5">
+                    <div className={`font-mono text-[10px] font-semibold uppercase tracking-wider ${v.text}`}>
+                      {v.label}
+                    </div>
+                    <h3 className="mt-1.5 text-xl font-bold tracking-tight text-white">
+                      {p.name}
+                    </h3>
+                    <p className="mt-1.5 text-xs font-medium text-zinc-200">{p.tagline}</p>
+                    <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-zinc-400">
+                      {p.summary}
+                    </p>
+
+                    <ul className="mt-4 space-y-1.5 border-t border-white/10 pt-3">
+                      {p.features.slice(0, 3).map((feat) => (
+                        <li key={feat} className="flex items-start gap-2 text-[11px] text-zinc-300">
+                          <Check className={`mt-0.5 h-3.5 w-3.5 flex-shrink-0 ${v.text}`} />
+                          <span>{feat}</span>
+                        </li>
+                      ))}
+                    </ul>
+
+                    <div className="mt-auto flex items-center justify-between pt-5">
+                      <span className="font-mono text-[10px] text-zinc-500">Ver detalhes →</span>
+                      <a
+                        href={p.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white hover:text-zinc-950"
+                      >
+                        Visitar <ArrowUpRight className="h-3.5 w-3.5" />
+                      </a>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Full Catalog */}
+        <section id="catalogo" className="border-b border-white/10 py-20">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-emerald-400">
+                Catálogo Completo
+              </p>
+              <h2 className="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                Todas as soluções por segmento
+              </h2>
+            </div>
+
+            <div className="relative w-full max-w-xs">
+              <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Buscar produto, segmento ou função..."
+                className="w-full rounded-lg border border-white/10 bg-[#12141a] py-2 pl-9 pr-3 text-xs text-white placeholder-zinc-500 outline-none focus:border-white/40"
+              />
+            </div>
+          </div>
+
+          <div className="mb-7 flex flex-wrap gap-2">
+            {FILTER_OPTIONS.map((f) => (
+              <button
+                key={f.key}
+                onClick={() => setFilter(f.key)}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
+                  filter === f.key
+                    ? 'border-white bg-white text-zinc-950'
+                    : 'border-white/10 bg-[#12141a] text-zinc-400 hover:border-white/25 hover:text-white'
+                }`}
+              >
+                {f.dot && <span className={`h-1.5 w-1.5 rounded-full ${f.dot}`} />}
+                {f.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {filtered.map((p) => {
+              const v = VERTICALS[p.vertical];
+              return (
+                <article
+                  key={p.slug}
+                  onClick={() => setSelected(p)}
+                  className={`group flex cursor-pointer flex-col overflow-hidden rounded-xl border border-white/10 bg-[#12141a] transition hover:border-white/25 ${v.border}`}
+                >
+                  <div className="relative aspect-[16/9] overflow-hidden border-b border-white/10 bg-[#090a0d]">
+                    <ProjectScreenshot
+                      project={p}
+                      className="transition-transform duration-500 group-hover:scale-[1.03]"
+                    />
+                  </div>
+                  <div className="flex flex-1 flex-col p-4">
+                    <span className={`font-mono text-[10px] font-semibold uppercase tracking-wider ${v.text}`}>
+                      {v.label}
+                    </span>
+                    <h3 className="mt-1 text-base font-bold text-white">{p.name}</h3>
+                    <p className="mt-1 line-clamp-2 text-xs text-zinc-400">{p.tagline}</p>
+                    <div className="mt-auto flex items-center justify-between pt-4">
+                      <span className="truncate font-mono text-[10px] text-zinc-500">
+                        {p.url.replace(/^https?:\/\//, '')}
+                      </span>
+                      <a
+                        href={p.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-white hover:underline"
+                      >
+                        Abrir <ArrowUpRight className="h-3.5 w-3.5" />
+                      </a>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Stack */}
+        <section id="stack" className="py-20">
+          <div className="grid gap-10 md:grid-cols-12">
+            <div className="md:col-span-4">
+              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-violet-400">
+                Engenharia
+              </p>
+              <h2 className="mt-1 text-2xl font-bold tracking-tight text-white">
+                Arquitetura pronta para escalar negócios
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-zinc-400">
+                Cada solução é entregue com código moderno, banco isolado, certificado SSL automático e monitoramento contínuo.
+              </p>
+            </div>
+            <div className="grid gap-8 sm:grid-cols-2 md:col-span-8">
+              {[
+                { title: '01 · Interface & Produto', items: 'Next.js · React · TypeScript · Tailwind CSS', color: 'border-emerald-400/50' },
+                { title: '02 · Backend & APIs', items: 'NestJS · Node.js · Django · Python · Java', color: 'border-orange-400/50' },
+                { title: '03 · Dados & Tempo Real', items: 'PostgreSQL · Prisma ORM · Redis · Socket.IO', color: 'border-violet-400/50' },
+                { title: '04 · Cloud & Operação', items: 'Linux VPS · Docker · Nginx · SSL · PM2 · systemd', color: 'border-white/25' }
+              ].map((s) => (
+                <div key={s.title} className={`border-t-2 pt-4 ${s.color}`}>
+                  <div className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">{s.title}</div>
+                  <div className="mt-2 text-sm font-medium text-white">{s.items}</div>
+                </div>
               ))}
             </div>
-
-            <div className="divide-y divide-white/10 border-y border-white/10">
-              {loading ? (
-                <div className="py-12 text-center text-sm text-zinc-500">Carregando índice...</div>
-              ) : filtered.length === 0 ? (
-                <div className="py-12 text-center text-sm text-zinc-500">Nenhum projeto encontrado.</div>
-              ) : (
-                filtered.map((p) => {
-                  const desc = CURATED_COPY[p.slug] || p.tagline;
-                  const st = CAT_STYLE[p.category];
-                  return (
-                    <div
-                      key={p.slug}
-                      onClick={() => setSelected(p)}
-                      className={`group grid cursor-pointer gap-2 border-l-2 border-l-transparent py-4 transition hover:bg-white/[0.03] sm:grid-cols-12 sm:items-center sm:gap-4 sm:px-3 ${st.hoverBar}`}
-                    >
-                      <div className="sm:col-span-3">
-                        <div className="flex items-center gap-2">
-                          <span className={`h-1.5 w-1.5 rounded-full ${st.dot}`} />
-                          <span className="text-sm font-semibold text-white">{p.name}</span>
-                        </div>
-                      </div>
-                      <div className="text-xs text-zinc-400 sm:col-span-5">{desc}</div>
-                      <div className={`font-mono text-[10px] font-medium uppercase tracking-wider sm:col-span-2 ${st.text}`}>
-                        {PRODUCT_CATEGORY_LABELS[p.category]}
-                      </div>
-                      <div className="flex sm:col-span-2 sm:justify-end">
-                        <a
-                          href={p.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={(e) => e.stopPropagation()}
-                          className="inline-flex items-center gap-1 font-mono text-xs font-medium text-white hover:underline"
-                        >
-                          Abrir <ArrowUpRight className="h-3.5 w-3.5" />
-                        </a>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </section>
-
-          {/* Stack */}
-          <section id="stack" className="py-16">
-            <div className="grid gap-10 md:grid-cols-12">
-              <div className="md:col-span-4">
-                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-violet-400">
-                  Engenharia
-                </p>
-                <h2 className="mt-1 text-2xl font-bold tracking-tight text-white">
-                  Stack utilizada em produção
-                </h2>
-              </div>
-              <div className="grid gap-8 sm:grid-cols-2 md:col-span-8">
-                {[
-                  { title: '01 · Interface', items: 'Next.js · React · TypeScript · Tailwind CSS', color: 'border-emerald-400/50' },
-                  { title: '02 · Backend & APIs', items: 'NestJS · Node.js · Django · Python · Java', color: 'border-orange-400/50' },
-                  { title: '03 · Dados & Realtime', items: 'PostgreSQL · Prisma ORM · Redis · Socket.IO', color: 'border-violet-400/50' },
-                  { title: '04 · Operação & Cloud', items: 'Linux VPS · Docker · Nginx · SSL · PM2 · systemd', color: 'border-white/25' }
-                ].map((s) => (
-                  <div key={s.title} className={`border-t-2 pt-4 ${s.color}`}>
-                    <div className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">{s.title}</div>
-                    <div className="mt-2 text-sm font-medium text-white">{s.items}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-        </main>
-
-        <footer className="border-t border-white/10 py-8">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 text-xs text-zinc-500 sm:px-8">
-            <span>© {new Date().getFullYear()} GenioPlay</span>
-            <span className="font-mono">Scroll-driven experience · 150 frames WebP</span>
           </div>
-        </footer>
-      </div>
+        </section>
+      </main>
 
-      {/* Case Study Modal */}
+      <footer className="border-t border-white/10 py-8">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 text-xs text-zinc-500 sm:px-8">
+          <span>© {new Date().getFullYear()} GenioPlay · Ecossistema de Produtos Digitais</span>
+          <span className="font-mono">{SHOWCASE_CATALOG.length} plataformas no ar</span>
+        </div>
+      </footer>
+
+      {/* Commercial Case Study Modal */}
       {selected && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
           onClick={() => setSelected(null)}
         >
           <div
-            className="animate-modal-pop w-full max-w-lg rounded-2xl border border-white/15 bg-[#13151a] p-7 shadow-2xl"
+            className="animate-modal-pop max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-white/15 bg-[#12141a] shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className={`font-mono text-[10px] font-medium uppercase tracking-widest ${CAT_STYLE[selected.category].text}`}>
-                  {PRODUCT_CATEGORY_LABELS[selected.category]}
-                </p>
-                <h3 className="mt-1 text-2xl font-bold tracking-tight text-white">{selected.name}</h3>
-              </div>
-              <button onClick={() => setSelected(null)} className="rounded-lg p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white">
+            <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-white/10 bg-[#090a0d]">
+              <ProjectScreenshot project={selected} />
+              <button
+                onClick={() => setSelected(null)}
+                className="absolute right-4 top-4 rounded-full border border-white/15 bg-black/70 p-2 text-white backdrop-blur-md hover:bg-black"
+              >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <p className="mt-4 text-sm leading-relaxed text-zinc-300">
-              {CURATED_COPY[selected.slug] || selected.summary}
-            </p>
-            <div className="mt-5 flex flex-wrap gap-2">
-              {selected.tags.map((t) => (
-                <span key={t} className="rounded-md border border-white/10 bg-white/5 px-2.5 py-1 font-mono text-[11px] text-zinc-200">
-                  {t}
+
+            <div className="p-6 sm:p-7">
+              <p className={`font-mono text-[10px] font-semibold uppercase tracking-widest ${VERTICALS[selected.vertical].text}`}>
+                {VERTICALS[selected.vertical].label}
+              </p>
+              <h3 className="mt-1 text-2xl font-bold tracking-tight text-white">{selected.name}</h3>
+              <p className="mt-1.5 text-sm font-medium text-zinc-200">{selected.tagline}</p>
+              <p className="mt-3 text-sm leading-relaxed text-zinc-400">{selected.summary}</p>
+
+              <div className="mt-5 rounded-xl border border-white/10 bg-white/[0.03] p-4">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                  Para quem serve
+                </div>
+                <p className="mt-1 text-sm text-zinc-200">{selected.audience}</p>
+              </div>
+
+              <div className="mt-5">
+                <div className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                  Principais funcionalidades
+                </div>
+                <ul className="grid gap-2 sm:grid-cols-2">
+                  {selected.features.map((feat) => (
+                    <li key={feat} className="flex items-start gap-2 text-xs text-zinc-300">
+                      <Check className={`mt-0.5 h-3.5 w-3.5 flex-shrink-0 ${VERTICALS[selected.vertical].text}`} />
+                      <span>{feat}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="mt-5 flex flex-wrap gap-1.5">
+                {selected.tags.map((t) => (
+                  <span key={t} className="rounded-md border border-white/10 bg-white/5 px-2.5 py-1 font-mono text-[10px] text-zinc-300">
+                    {t}
+                  </span>
+                ))}
+              </div>
+
+              <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
+                <span className="font-mono text-[11px] text-zinc-500">
+                  {selected.url.replace(/^https?:\/\//, '')}
                 </span>
-              ))}
-            </div>
-            <div className="mt-7 flex items-center justify-between border-t border-white/10 pt-4">
-              <span className="font-mono text-[11px] text-zinc-500">
-                {selected.url.replace(/^https?:\/\//, '')}
-              </span>
-              <div className="flex gap-2">
-                <button onClick={() => setSelected(null)} className="rounded-lg border border-white/10 px-3.5 py-1.5 text-xs text-zinc-300 hover:text-white">
-                  Fechar
-                </button>
-                <a
-                  href={selected.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-white px-4 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-zinc-200"
-                >
-                  Visitar site <ArrowUpRight className="h-3.5 w-3.5" />
-                </a>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setSelected(null)}
+                    className="rounded-lg border border-white/10 px-4 py-2 text-xs text-zinc-300 hover:text-white"
+                  >
+                    Fechar
+                  </button>
+                  <a
+                    href={selected.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-white px-5 py-2 text-xs font-semibold text-zinc-950 hover:bg-zinc-200"
+                  >
+                    Acessar plataforma <ArrowUpRight className="h-3.5 w-3.5" />
+                  </a>
+                </div>
               </div>
             </div>
           </div>
