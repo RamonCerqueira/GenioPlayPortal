@@ -160,14 +160,21 @@ export default function PublicPortfolioPage() {
       </header>
 
       <main className="mx-auto max-w-6xl px-5 sm:px-8">
-        {/* Cinematic Full-Width Studio Hero (Image now, ready for 15s Video / Theatre.js) */}
+        {/* Cinematic Full-Width Studio Hero (Video + poster fallback) */}
         <section className="border-b border-line pb-14 pt-8 sm:pb-20 sm:pt-10">
           <div className="relative overflow-hidden rounded-3xl border border-line bg-[#181817] shadow-2xl shadow-black/20">
-            <img
-              src="/images/hero-genioplay.jpg"
-              alt="GenioPlay — Arquitetura modular de sistemas digitais"
-              className="h-[460px] w-full object-cover object-[72%_center] transition-transform duration-700 hover:scale-[1.015] sm:h-[540px] lg:h-[580px]"
-            />
+            <video
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              poster="/images/hero-genioplay.jpg"
+              aria-label="GenioPlay — Arquitetura modular de sistemas digitais"
+              className="h-[460px] w-full object-cover object-[72%_center] sm:h-[540px] lg:h-[580px]"
+            >
+              <source src="/images/hero-frame.mp4" type="video/mp4" />
+            </video>
             {/* Editorial scrim for guaranteed legibility on the left third */}
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0e0e0d]/92 via-[#0e0e0d]/62 to-transparent" />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0e0e0d]/65 via-transparent to-transparent" />
