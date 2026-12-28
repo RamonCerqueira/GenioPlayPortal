@@ -133,6 +133,9 @@ export default function PublicPortfolioPage() {
             <a href="#catalogo" className="hidden text-xs font-medium text-zinc-300 hover:text-white sm:inline">
               Catálogo
             </a>
+            <a href="#sobre" className="hidden text-xs font-medium text-zinc-300 hover:text-white sm:inline">
+              Ramon Cerqueira
+            </a>
             <a href="#stack" className="hidden text-xs font-medium text-zinc-300 hover:text-white sm:inline">
               Engenharia
             </a>
@@ -360,6 +363,163 @@ export default function PublicPortfolioPage() {
           </div>
         </section>
 
+        {/* Creator Profile — Ramon Cerqueira */}
+        <section id="sobre" className="border-b border-white/10 py-20">
+          <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-emerald-400">
+                Criador & Arquitetura
+              </p>
+              <h2 className="mt-1.5 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+                Ramon Cerqueira
+              </h2>
+              <p className="mt-1 text-sm font-medium text-zinc-300">
+                Desenvolvedor Senior Fullstack · Salvador, BA
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-2.5">
+              <a
+                href="https://github.com/RamonCerqueira"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-4 py-2 text-xs font-medium text-white transition hover:bg-white/10"
+              >
+                GitHub <ArrowUpRight className="h-3.5 w-3.5" />
+              </a>
+              <a
+                href="https://ramoncerqueira.vercel.app"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-white px-4 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-zinc-200"
+              >
+                Portfólio Vercel <ArrowUpRight className="h-3.5 w-3.5" />
+              </a>
+            </div>
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-12">
+            {/* Bio & Experience */}
+            <div className="space-y-5 lg:col-span-7">
+              <p className="text-sm leading-relaxed text-zinc-300">
+                Desenvolvedor Senior Fullstack com atuação ponta a ponta em arquitetura, frontend, backend, banco de dados, integrações, publicação e sustentação em produção. Combina visão de produto e UI/UX com engenharia sólida em sistemas web, SaaS, PWAs, APIs e infraestrutura Linux/Windows em VPS.
+              </p>
+
+              <div className="rounded-2xl border border-white/10 bg-[#12141a] p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-bold text-white">
+                      Soft Line Sistemas / Soft Line Consultoria
+                    </h3>
+                    <p className="text-xs text-zinc-400">Desenvolvedor Fullstack · Salvador - BA</p>
+                  </div>
+                  <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-0.5 font-mono text-[10px] font-medium text-emerald-300">
+                    Atual
+                  </span>
+                </div>
+                <ul className="mt-3.5 space-y-1.5 text-xs text-zinc-300">
+                  {[
+                    'Evolução e modernização de sistemas empresariais em C#, ASP.NET WebForms e .NET Framework',
+                    'Aplicações modernas com React, Next.js, TypeScript, Node.js, NestJS, Python, Django e Flask',
+                    'Modelagem e otimização de SQL Server e PostgreSQL (Prisma, Sequelize, Entity Framework)',
+                    'Publicação e sustentação em VPS com Nginx, PM2, IIS, SSL, DNS e Linux'
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-2">
+                      <Check className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-emerald-400" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="rounded-2xl border border-white/10 bg-[#12141a] p-5">
+                <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-orange-400">
+                  Outros projetos corporativos & em destaque
+                </h3>
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { name: 'App Cuida Amor', url: 'https://appcuidaamor.vercel.app' },
+                    { name: 'CMM Construtora', url: 'https://cmmconstrutora-steel.vercel.app' },
+                    { name: 'Studio Flávia Ganem', url: 'https://studioflaviaganem.vercel.app' },
+                    { name: 'S-Care / Care System', url: '' },
+                    { name: 'ABASTECER', url: '' },
+                    { name: 'Emissão NFe / NFS-e', url: '' }
+                  ].map((proj) =>
+                    proj.url ? (
+                      <a
+                        key={proj.name}
+                        href={proj.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs text-zinc-200 transition hover:border-orange-400/40 hover:text-white"
+                      >
+                        {proj.name} <ArrowUpRight className="h-3 w-3 text-zinc-500" />
+                      </a>
+                    ) : (
+                      <span
+                        key={proj.name}
+                        className="inline-flex items-center rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs text-zinc-300"
+                      >
+                        {proj.name}
+                      </span>
+                    )
+                  )}
+                </div>
+                <p className="mt-3 font-mono text-[10px] text-zinc-500">
+                  + 31 projetos publicados em produção na Vercel
+                </p>
+              </div>
+            </div>
+
+            {/* Education & Skills */}
+            <div className="space-y-5 lg:col-span-5">
+              <div className="rounded-2xl border border-white/10 bg-[#12141a] p-5">
+                <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-violet-400">
+                  Formação Acadêmica
+                </h3>
+                <div className="space-y-3 text-xs">
+                  <div>
+                    <div className="font-semibold text-white">Desenvolvimento Web</div>
+                    <div className="text-zinc-400">Anhanguera · Jan/2024 – Jun/2026</div>
+                  </div>
+                  <div className="border-t border-white/10 pt-3">
+                    <div className="font-semibold text-white">CST – Desenvolvedor Full Stack</div>
+                    <div className="text-zinc-400">Estácio · Jan/2023 – Dez/2024</div>
+                  </div>
+                  <div className="border-t border-white/10 pt-3">
+                    <div className="font-semibold text-white">Técnico em Informática</div>
+                    <div className="text-zinc-400">Fundação Baiana de Engenharia · 2010 – 2012</div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-white/10 bg-[#12141a] p-5">
+                <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-emerald-400">
+                  Competências Técnicas
+                </h3>
+                <dl className="space-y-2.5 text-xs">
+                  <div>
+                    <dt className="font-mono text-[10px] uppercase text-zinc-500">Frontend & UI</dt>
+                    <dd className="mt-0.5 text-zinc-200">React, Next.js, TypeScript, Tailwind CSS, Shadcn/UI, Framer Motion, PWA</dd>
+                  </div>
+                  <div>
+                    <dt className="font-mono text-[10px] uppercase text-zinc-500">Backend & APIs</dt>
+                    <dd className="mt-0.5 text-zinc-200">Node.js, NestJS, Python, Django, DRF, Flask, C#, ASP.NET</dd>
+                  </div>
+                  <div>
+                    <dt className="font-mono text-[10px] uppercase text-zinc-500">Dados & Mobile</dt>
+                    <dd className="mt-0.5 text-zinc-200">SQL Server, PostgreSQL, Prisma, React Native, Expo, Capacitor</dd>
+                  </div>
+                  <div>
+                    <dt className="font-mono text-[10px] uppercase text-zinc-500">Infra & DevOps</dt>
+                    <dd className="mt-0.5 text-zinc-200">Linux, Windows Server, VPS, Nginx, PM2, IIS, SSL/HTTPS, Docker, Git</dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* Stack */}
         <section id="stack" className="py-20">
           <div className="grid gap-10 md:grid-cols-12">
@@ -393,7 +553,13 @@ export default function PublicPortfolioPage() {
 
       <footer className="border-t border-white/10 py-8">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 text-xs text-zinc-500 sm:px-8">
-          <span>© {new Date().getFullYear()} GenioPlay · Ecossistema de Produtos Digitais</span>
+          <span>
+            © {new Date().getFullYear()} GenioPlay · Idealizado e desenvolvido por{' '}
+            <a href="#sobre" className="font-medium text-zinc-200 hover:underline">
+              Ramon Cerqueira
+            </a>{' '}
+            (Desenvolvedor Senior Fullstack)
+          </span>
           <span className="font-mono">{SHOWCASE_CATALOG.length} plataformas no ar</span>
         </div>
       </footer>
