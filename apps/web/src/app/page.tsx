@@ -24,6 +24,21 @@ const FILTER_OPTIONS: Array<{ key: FilterKey; label: string; dot?: string }> = [
   { key: 'PETS_SOCIAL', label: 'Pets & Social', dot: 'bg-violet-400' }
 ];
 
+const AVAILABLE_COVERS = new Set([
+  'meucomercio',
+  'barberpro',
+  'pretobar',
+  'pirambeira',
+  'meifacil',
+  'rag',
+  'trampos',
+  'kandidatu',
+  'deliveryguardian',
+  'techfix',
+  'escolatakir',
+  'matchanimal'
+]);
+
 function ProjectScreenshot({
   project,
   className = ''
@@ -34,8 +49,12 @@ function ProjectScreenshot({
   const [failed, setFailed] = useState(false);
   const v = VERTICALS[project.vertical];
   const host = project.url.replace(/^https?:\/\//, '').replace(/\/$/, '');
+  const src =
+    project.slug === 'trampos'
+      ? '/images/projects/trampos.webp'
+      : `/images/projects/${project.slug}.jpg`;
 
-  if (failed) {
+  if (failed || !AVAILABLE_COVERS.has(project.slug)) {
     return (
       <div className={`flex h-full w-full flex-col justify-between bg-[#0f1116] p-5 ${className}`}>
         <div className="flex items-center justify-between">
@@ -54,11 +73,11 @@ function ProjectScreenshot({
 
   return (
     <img
-      src={`/images/projects/${project.slug}.webp`}
-      alt={`Tela principal do ${project.name}`}
+      src={src}
+      alt={`Capa do projeto ${project.name}`}
       loading="lazy"
       onError={() => setFailed(true)}
-      className={`h-full w-full object-cover object-top ${className}`}
+      className={`h-full w-full object-cover object-center ${className}`}
     />
   );
 }
