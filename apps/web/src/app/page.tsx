@@ -24,20 +24,23 @@ const FILTER_OPTIONS: Array<{ key: FilterKey; label: string; dot?: string }> = [
   { key: 'PETS_SOCIAL', label: 'Pets & Social', dot: 'bg-violet-400' }
 ];
 
-const AVAILABLE_COVERS = new Set([
-  'meucomercio',
-  'barberpro',
-  'pretobar',
-  'pirambeira',
-  'meifacil',
-  'rag',
-  'trampos',
-  'kandidatu',
-  'deliveryguardian',
-  'techfix',
-  'escolatakir',
-  'matchanimal'
-]);
+const COVER_MAP: Record<string, string> = {
+  meucomercio: '/images/projects/meucomercio.jpg',
+  barberpro: '/images/projects/barberpro.jpg',
+  pretobar: '/images/projects/pretobar.jpg',
+  pirambeira: '/images/projects/pirambeira.jpg',
+  meifacil: '/images/projects/meifacil.jpg',
+  rag: '/images/projects/rag.jpg',
+  trampos: '/images/projects/trampos.webp',
+  kandidatu: '/images/projects/kandidatu.jpg',
+  deliveryguardian: '/images/projects/deliveryguardian.jpg',
+  techfix: '/images/projects/techfix.jpg',
+  escolatakir: '/images/projects/escolatakir.jpg',
+  matchanimal: '/images/projects/matchanimal.jpg',
+  genioplay: '/images/hero-genioplay.jpg',
+  validacaocertificado: '/images/hero-frame-2-exploded.jpg',
+  proximous: '/images/hero-frame-3-finale.jpg'
+};
 
 function ProjectScreenshot({
   project,
@@ -49,12 +52,9 @@ function ProjectScreenshot({
   const [failed, setFailed] = useState(false);
   const v = VERTICALS[project.vertical];
   const host = project.url.replace(/^https?:\/\//, '').replace(/\/$/, '');
-  const src =
-    project.slug === 'trampos'
-      ? '/images/projects/trampos.webp'
-      : `/images/projects/${project.slug}.jpg`;
+  const src = COVER_MAP[project.slug];
 
-  if (failed || !AVAILABLE_COVERS.has(project.slug)) {
+  if (failed || !src) {
     return (
       <div className={`flex h-full w-full flex-col justify-between bg-[#0f1116] p-5 ${className}`}>
         <div className="flex items-center justify-between">
